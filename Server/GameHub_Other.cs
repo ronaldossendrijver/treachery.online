@@ -1,4 +1,5 @@
-﻿using Treachery.Bots;
+﻿using Microsoft.Extensions.Logging;
+using Treachery.Bots;
 
 namespace Treachery.Server;
 
@@ -94,7 +95,6 @@ public partial class GameHub
         if (!UsersByUserToken.TryGetValue(userToken, out var user) || user.Username != Configuration["GameAdminUsername"])
             return Error<string>(ErrorType.InvalidUserNameOrPassword);
         
-        await RestoreGamesIfServerJustStarted();
         var (amountOfNewGames, amountOfUpdatedGames, amountOfUnchanged, amountOfDeletedGames) = await PersistRunningGames();
         var amountOfScheduledGames = await PersistScheduledGames();
             
@@ -301,12 +301,11 @@ public partial class GameHub
         if (!UsersByUserToken.TryGetValue(userToken, out var user) || user.Username != Configuration["GameAdminUsername"])
             return Error<string>(ErrorType.InvalidUserNameOrPassword);
         
-        var (amountRunning, amountScheduled) = await RestoreGamesAndUserCache();
+        var (amountRunning, amountScheduled) = await RestoreGamesAndUserCache(
+            DbContextOptions, Configuration, GameInfoSummaryCache, Logger);
 
         return Success($"Restored: {amountRunning} running games, {amountScheduled} scheduled games");
     }
-
-    private static bool Restoring { get; set; }
 
     // Games created before passwords were hashed on the client stored the plain password.
     private static string NormalizeLegacyGamePassword(string storedPassword)
@@ -318,24 +317,18 @@ public partial class GameHub
         return Convert.ToHexStringLower(bytes);
     }
     
-    private async Task RestoreGamesIfServerJustStarted()
+    internal static async Task<(int amountRunning, int amountScheduled)> RestoreGamesAndUserCache(
+        DbContextOptions<TreacheryContext> dbContextOptions,
+        IConfiguration configuration,
+        GameInfoSummaryCache gameInfoSummaryCache,
+        ILogger<GameHub> logger)
     {
-        if (LastRestored == default && !Restoring)
-        {
-            await RestoreGamesAndUserCache();
-        }
-    } 
-    
-    private async Task<(int amountRunning, int amountScheduled)> RestoreGamesAndUserCache()
-    {
-        Restoring = true;
-        
         Log($"{nameof(RestoreGamesAndUserCache)} started...");
         
         var amountRunning = 0;
         var amountScheduled = 0;
         
-        await using (var context = GetDbContext())
+        await using (var context = new TreacheryContext(dbContextOptions, configuration))
         {
             UsersById.Clear();
             foreach (var user in context.Users.AsNoTracking())
@@ -389,7 +382,7 @@ public partial class GameHub
                     {
                         var summary = Utilities.Deserialize<GameInfo>(persistedGame.GameInfo);
                         if (summary?.HasDetails == true)
-                            GameInfoSummaryCache.Set(id, summary);
+                            gameInfoSummaryCache.Set(id, summary);
                     }
 
                     if (persistedGame.LastAction >= recentGameThreshold)
@@ -447,9 +440,8 @@ public partial class GameHub
         LastRestored = DateTimeOffset.Now;
         LastPersistedRunningGames = LastRestored;
         
-        Log($"{nameof(RestoreGamesAndUserCache)} {amountRunning} {amountScheduled}");
-
-        Restoring = false;
+        logger.LogInformation("{Operation} restored {RunningGameCount} running games and {ScheduledGameCount} scheduled games.",
+            nameof(RestoreGamesAndUserCache), amountRunning, amountScheduled);
         
         return (amountRunning, amountScheduled);
     }

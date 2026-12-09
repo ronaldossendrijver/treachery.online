@@ -8,6 +8,7 @@
  */
 
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Treachery.Bots;
@@ -39,6 +40,7 @@ public static class Program
                     options.SingleLine = true;
                 });
             })
+            .ConfigureServices(services => services.AddHostedService<GameServerStartupService>())
             .ConfigureWebHostDefaults(webBuilder => { webBuilder.UseStartup<Startup>(); });
     }
 }
