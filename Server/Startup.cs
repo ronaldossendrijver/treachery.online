@@ -9,7 +9,6 @@
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -86,27 +85,5 @@ public class Startup
             endpoints.MapPost("/api/stripe/webhook", MembershipService.HandleWebhookAsync);
             endpoints.MapFallbackToFile("index.html");
         });
-        
-        using var serviceScope = app.ApplicationServices.GetRequiredService<IServiceScopeFactory>().CreateScope();
-        var context = serviceScope.ServiceProvider.GetRequiredService<TreacheryContext>();
-        var logger = serviceScope.ServiceProvider.GetRequiredService<ILogger<Startup>>();
-        try
-        {
-            logger.LogInformation("Starting game database migration...");
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            var compressedGames = GameStorageMigration.Migrate(context, logger);
-            logger.LogInformation("Game database migration completed in {Elapsed}.", stopwatch.Elapsed);
-            if (compressedGames > 0)
-                logger.LogInformation("Compressed legacy JSON for {GameCount} games.", compressedGames);
-            var deletedErrorLogs = context.ErrorLogs
-                .Where(entry => entry.OccurredAt < DateTime.UtcNow.AddDays(-30))
-                .ExecuteDelete();
-            logger.LogInformation("Deleted {DeletedCount} error-log entries older than 30 days.", deletedErrorLogs);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Game database migration failed; the server will not start.");
-            throw;
-        }
     }
 }
