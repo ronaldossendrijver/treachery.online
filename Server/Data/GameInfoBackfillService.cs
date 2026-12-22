@@ -19,7 +19,7 @@ public sealed class GameInfoBackfillService(
 
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<TreacheryContext>();
-        var total = await context.PersistedGames.CountAsync(game => game.GameInfo == null, stoppingToken);
+        var total = await context.PersistedGamesWithIds.CountAsync(game => game.GameInfo == null, stoppingToken);
         if (total == 0)
         {
             logger.LogInformation("Game info backfill: no games need processing.");
@@ -36,7 +36,7 @@ public sealed class GameInfoBackfillService(
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            var gameIds = await context.PersistedGames.AsNoTracking()
+            var gameIds = await context.PersistedGamesWithIds.AsNoTracking()
                 .Where(game => game.GameInfo == null && game.Id > lastId)
                 .OrderBy(game => game.Id)
                 .Select(game => game.Id)

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Treachery.Server;
 
 namespace Treachery.Test;
@@ -15,6 +16,7 @@ public class GameHubInputValidationTests
     private IConfiguration configuration = null!;
     private DbContextOptions<TreacheryContext> options = null!;
     private GameHub hub = null!;
+    private ILogger<GameHub> logger = null!;
     private const string PasswordHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
     [TestInitialize]
@@ -35,8 +37,9 @@ public class GameHubInputValidationTests
         var hubClients = Substitute.For<IHubClients<IGameClient>>();
         hubContext.Clients.Returns(hubClients);
         hubClients.Group(Arg.Any<string>()).Returns(Substitute.For<IGameClient>());
+        logger = Substitute.For<ILogger<GameHub>>();
         hub = new GameHub(options, configuration, new GameInfoSummaryCache(), hubContext,
-            Substitute.For<IBotEventScheduler>(), Substitute.For<Microsoft.Extensions.Logging.ILogger<GameHub>>())
+            Substitute.For<IBotEventScheduler>(), logger)
         {
             Context = Substitute.For<HubCallerContext>(),
             Groups = Substitute.For<IGroupManager>(),
@@ -116,6 +119,35 @@ public class GameHubInputValidationTests
 
         Assert.IsFalse(result.Success);
         Assert.AreEqual(ErrorType.InvalidUserNameOrPassword, result.Error);
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    public async Task RestoreSkipsLegacyRowsWithoutGameIdsAndLeavesThemInStorage()
+    {
+        var adminName = Guid.NewGuid().ToString("N");
+        configuration["GameAdminUsername"] = adminName;
+        var admin = await hub.RequestCreateUser(adminName, PasswordHash, "admin@example.com", "Administrator");
+        Assert.IsTrue(admin.Success);
+        Assert.IsNotNull(admin.Contents);
+
+        var game = await hub.RequestCreateGame("Recoverable game", admin.Contents.Token, "", "", "");
+        Assert.IsTrue(game.Success);
+        Assert.IsNotNull(game.Contents);
+        using var db = CreateContext();
+        db.PersistedGames.AddRange(new PersistedGame { GameId = "legacy" }, new PersistedGame());
+        db.SaveChanges();
+
+        db.Database.ExecuteSqlRaw(@"ALTER TABLE ""PersistedGames"" RENAME COLUMN ""GameId"" TO ""OriginalGameId""");
+        db.Database.ExecuteSqlRaw(@"ALTER TABLE ""PersistedGames"" ADD COLUMN ""GameId"" TEXT");
+        db.Database.ExecuteSqlRaw(@"UPDATE ""PersistedGames"" SET ""GameId"" = ""OriginalGameId"" WHERE ""OriginalGameId"" <> 'legacy'");
+
+        var restored = await hub.AdminRestoreState(admin.Contents.Token);
+        Assert.IsTrue(restored.Success);
+        Assert.AreEqual("Restored: 1 running games, 0 scheduled games", restored.Contents);
+        Assert.IsTrue((await hub.AdminPersistState(admin.Contents.Token)).Success);
+        Assert.AreEqual(3, db.PersistedGames.Count());
+        Assert.IsTrue(db.PersistedGames.Any(row => row.GameId == game.Contents.GameId));
     }
 
     [TestMethod]
@@ -382,6 +414,42 @@ public class GameHubInputValidationTests
         Assert.AreEqual(2, seatedPlayers.Count);
         Assert.AreEqual(1, openedSeats.Length);
         Assert.IsFalse(seatedPlayers.Values.Contains(openedSeats[0]));
+    }
+
+    [TestMethod]
+    [DataRow("", "GameEndEmailFrom")]
+    [DataRow("server@example.com", "GameEndEmailUsername")]
+    public async Task SkippedSavegameEmailRemainsUnsentWithoutDuplicatingCompletionUsage(string from, string missingSetting)
+    {
+        configuration["GameEndEmailFrom"] = from;
+        configuration["GameEndEmailTo"] = "admin@example.com";
+        var host = await CreateAccount("Host");
+        var created = await hub.RequestCreateGame("Game", host.Token, "", "", "");
+        Assert.IsTrue(created.Success);
+        Assert.IsNotNull(created.Contents);
+        var gameId = created.Contents.GameId;
+
+        Assert.IsTrue((await hub.RequestEndPhase(host.Token, gameId, new FinishGameEvent())).Success);
+        Assert.IsTrue((await hub.RequestEndPhase(host.Token, gameId, new FinishGameEvent())).Success);
+
+        var warnings = logger.ReceivedCalls().Count(call =>
+            call.GetMethodInfo().Name == nameof(ILogger.Log) &&
+            call.GetArguments()[0] is LogLevel.Warning &&
+            call.GetArguments()[2]?.ToString() is { } message &&
+            message.Contains(gameId) && message.Contains(missingSetting));
+        Assert.AreEqual(2, warnings);
+
+        using var db = CreateContext();
+        Assert.AreEqual(1, db.UsageEvents.Count(e => e.GameId == gameId && e.Type == UsageEventType.GameFinished));
+    }
+
+    private sealed class FinishGameEvent : EndPhase
+    {
+        public override Message? Execute(bool performValidation, bool isHost)
+        {
+            Game.CurrentMainPhase = MainPhase.Ended;
+            return null;
+        }
     }
 
     [TestMethod]

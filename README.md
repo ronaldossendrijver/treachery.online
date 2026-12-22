@@ -34,12 +34,20 @@ gzip-compressed SQLite BLOBs. Compression is transparent to the application;
 downloaded savegames and SignalR messages still use the existing JSON format.
 Game metadata, users and scheduled games retain their existing storage format.
 
+For end-of-game savegame emails, set `GameEndEmailUsername`, `GameEndEmailPassword`,
+`GameEndEmailFrom`, and `GameEndEmailTo` in the deployed server's configuration.
+`GameEndEmailHost` selects the SMTP relay (default: `smtp.strato.com`). If email
+stops arriving, check the server logs for missing settings or SMTP submission
+errors. SMTP acceptance does not guarantee inbox delivery.
+
 On startup, the server applies EF Core schema migrations and then converts legacy
 TEXT payloads before accepting requests or restoring games. Conversion preserves
 game IDs, event histories, participation and metadata. Each game's two payloads
 are committed together; completed rows are skipped if startup is interrupted.
 Migration failures are logged and prevent startup rather than serving partially
 migrated games. The first startup may take longer for a large database.
+Saved-game rows with a null or empty game ID cannot be restored. Startup logs
+how many such rows it skips and leaves them in the database for recovery.
 
 Before upgrading, stop the old application and take a consistent SQLite backup
 (including any uncheckpointed WAL data). Allow sufficient free disk space for
