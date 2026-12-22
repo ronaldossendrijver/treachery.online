@@ -16,6 +16,9 @@ public partial class TreacheryContext(DbContextOptions<TreacheryContext> options
     public DbSet<ErrorLogSnapshot> ErrorLogSnapshots { get; set; }
     public DbSet<UsageEvent> UsageEvents { get; set; }
 
+    // SQLite's length check also excludes legacy NULL IDs, even though EF maps GameId as required.
+    internal IQueryable<PersistedGame> PersistedGamesWithIds => PersistedGames.Where(game => game.GameId.Length > 0);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var gameJson = new ValueConverter<string, byte[]>(

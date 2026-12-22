@@ -158,31 +158,36 @@ public partial class GameHub(
     
     private const string DefaultMailHost = "smtp.strato.com";
 
-    private async Task SendMail(MailMessage mail)
+    private async Task<bool> SendMail(MailMessage mail, string? gameId = null)
     {
+        var username = Configuration["GameEndEmailUsername"];
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            if (gameId != null)
+                Logger.LogWarning("Cannot email the savegame for game {GameId}: GameEndEmailUsername is not configured.", gameId);
+            return false;
+        }
+
+        var host = Configuration["GameEndEmailHost"];
+        if (string.IsNullOrWhiteSpace(host))
+            host = DefaultMailHost;
+
         try
         {
-            var username = Configuration["GameEndEmailUsername"];
-            if (string.IsNullOrEmpty(username)) 
-                return;
-            
-            var password = Configuration["GameEndEmailPassword"];
-            var host = Configuration["GameEndEmailHost"];
-            if (string.IsNullOrEmpty(host))
-                host = DefaultMailHost;
-
-            SmtpClient client = new()
+            using SmtpClient client = new()
             {
-                Credentials = new NetworkCredential(username, password),
+                Credentials = new NetworkCredential(username, Configuration["GameEndEmailPassword"]),
                 Host = host,
                 EnableSsl = true
             };
             
             await client.SendMailAsync(mail);
+            return true;
         }
-        catch (Exception e)
+        catch (SmtpException exception)
         {
-            Console.WriteLine("Error sending mail: {0}", e.Message);
+            Logger.LogError(exception, "SMTP submission failed via {MailHost} (game {GameId}).", host, gameId);
+            return false;
         }
     }
     

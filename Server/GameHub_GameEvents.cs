@@ -258,20 +258,27 @@ public partial class GameHub
             return Error(ErrorType.InvalidGameEvent, validationResult.ToString());
         }
 
+        if (game.Game.CurrentMainPhase is MainPhase.Ended && !game.StatisticsSent &&
+            game.Game.NumberOfBots < 0.5f * game.Game.NumberOfSeatedPlayers)
+        {
+            try
+            {
+                game.StatisticsSent = await SendEndOfGameMail(game);
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError(exception, "Unable to prepare savegame email for game {GameId}.", game.GameId);
+            }
+        }
+
         try
         {
-            if (game.Game.CurrentMainPhase is MainPhase.Ended && !game.StatisticsSent && game.Game.NumberOfBots < 0.5f * game.Game.NumberOfSeatedPlayers)
-            {
-                await SendEndOfGameMail(game);
-                game.StatisticsSent = true;
-            }
-
             if (!wasEnded && game.Game.CurrentMainPhase is MainPhase.Ended)
                 await LogUsage(UsageEventType.GameFinished, null, game.GameId, FinishedGameUsageData(game));
         }
         catch (Exception exception)
         {
-            Logger.LogError(exception, "Post-event completion work failed for game {GameId}.", game.GameId);
+            Logger.LogError(exception, "Unable to record game completion for game {GameId}.", game.GameId);
         }
 
         game.LastActivity = DateTimeOffset.Now;

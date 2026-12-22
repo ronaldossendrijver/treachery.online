@@ -169,7 +169,7 @@ public partial class GameHub
                 context.ChangeTracker.Clear();
             }
 
-            foreach (var persistedGame in await context.PersistedGames.AsNoTracking()
+            foreach (var persistedGame in await context.PersistedGamesWithIds.AsNoTracking()
                          .Select(persistedGame => new { persistedGame.Id, persistedGame.GameId })
                          .ToListAsync())
             {
@@ -339,7 +339,13 @@ public partial class GameHub
             RunningGamesByGameId.Clear();
 
             var recentGameThreshold = DateTimeOffset.Now.AddDays(-RecentGameLoadDays);
-            var persistedGames = await context.PersistedGames.AsNoTracking()
+            var skippedGameCount = await context.Database.SqlQuery<long>($"""
+                SELECT COUNT(*) AS "Value" FROM "PersistedGames" WHERE "GameId" IS NULL OR "GameId" = ''
+                """).SingleAsync();
+            if (skippedGameCount > 0)
+                logger.LogWarning("Skipping {Count} persisted game rows without a GameId. These rows remain in the database.", skippedGameCount);
+
+            var persistedGames = await context.PersistedGamesWithIds.AsNoTracking()
                 .Select(persistedGame => new
                 {
                     persistedGame.Id,

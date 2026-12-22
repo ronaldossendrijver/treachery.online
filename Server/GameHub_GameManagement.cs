@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace Treachery.Server;
 
@@ -756,18 +757,18 @@ public partial class GameHub
     };
     
 
-    private async Task SendEndOfGameMail(ManagedGame game)
+    private async Task<bool> SendEndOfGameMail(ManagedGame game)
     {
-        var info = ExtractGameInfo(game);
-        var state = GameState.GetStateAsString(game.Game);
-        
         var from = Configuration["GameEndEmailFrom"];
         var to = Configuration["GameEndEmailTo"];
-        if (from == null || to == null)
-            return;
+        if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
+        {
+            Logger.LogWarning("Cannot email the savegame for game {GameId}: configure GameEndEmailFrom and GameEndEmailTo.", game.GameId);
+            return false;
+        }
         
+        var info = ExtractGameInfo(game);
         var subject = $"{info.Name} ({info.NrOfPlayers} Players, {info.NrOfBots} Bots, Turn {info.Turn} - {info.Ruleset})";
-        var saveGameToAttach = new Attachment(GenerateStreamFromString(state), "savegame" + DateTime.Now.ToString("yyyyMMdd.HHmm") + ".json");
 
         var sb = new StringBuilder();
         sb.AppendLine("<h1>Player table in HTML format</h1>");
@@ -791,7 +792,7 @@ public partial class GameHub
         }
         sb.AppendLine("</p>");
         
-        MailMessage mailMessage = new()
+        using MailMessage mailMessage = new()
         {
             From = new MailAddress(from),
             Subject = subject,
@@ -801,9 +802,14 @@ public partial class GameHub
         };
 
         mailMessage.To.Add(new MailAddress(to));
-        mailMessage.Attachments.Add(saveGameToAttach);
+        mailMessage.Attachments.Add(new Attachment(GenerateStreamFromString(GameState.GetStateAsString(game.Game)),
+            "savegame" + DateTime.Now.ToString("yyyyMMdd.HHmm") + ".json"));
 
-        await SendMail(mailMessage);
+        if (!await SendMail(mailMessage, game.GameId))
+            return false;
+
+        Logger.LogInformation("SMTP accepted the savegame email for game {GameId}.", game.GameId);
+        return true;
     }
     
     private GameInfo ExtractGameInfo(ManagedGame managedGame)
