@@ -12,6 +12,30 @@ namespace Treachery.Shared;
 public static class DefaultSkin
 {
     public const string DEFAULT_ART_LOCATION = ".";
+
+    internal const string SecondEditionMapUrl = DEFAULT_ART_LOCATION + "/art/secondedition/map.webp";
+
+    internal static readonly Dictionary<int, string> SecondEditionTerritoryNames = new()
+    {
+        [6] = "Cave of Birds",
+        [21] = "Hole in the Rock"
+    };
+
+    internal static readonly Dictionary<int, string> SecondEditionCardNames = new()
+    {
+        [21] = "Family Atomics",
+        [27] = "Weather Control",
+        [200] = "Solaris"
+    };
+
+    internal static readonly Dictionary<TreacheryCardType, string> SecondEditionCardTypes = new()
+    {
+        [TreacheryCardType.ProjectileDefense] = "Kinetic Defense",
+        [TreacheryCardType.Projectile] = "Kinetic Weapon",
+        [TreacheryCardType.Metheor] = "Family Atomics",
+        [TreacheryCardType.StormSpell] = "Weather Control",
+        [TreacheryCardType.Solaris] = "Solaris"
+    };
     
     public static Skin Default { get; } = new()
     {
@@ -1423,4 +1447,6 @@ public static class DefaultSkin
         //General
         FACTION_INFORMATIONCARDSTYLE = "font: normal normal normal 14px Calibri, Tahoma, sans-serif; color: white; padding: 5px 5px 5px 5px; overflow: auto; background-color: rgba(32,32,32,0.95); border-color: grey; border-style: solid; border-width: 1px; border-radius: 3px;"
     };
+
+    public static Skin SecondEdition { get; } = Default.ForSecondEdition();
 }

@@ -13,6 +13,8 @@ Namespace treachery.online.Shared, written in C#, contains the "core" of the gam
 
 Game setup includes a Second Edition ruleset for the six base factions. It combines the former Basic and Advanced rules into one ruleset and applies the Second Edition rule changes automatically. Classic Spice Dialing is an optional combat variant within Second Edition: it uses Advanced force support instead of the spice bonus, while retaining the other Second Edition rules. The two combat modes cannot be selected together.
 
+Second Edition selects the bundled Second Edition board when using the stock board and uses its location names in game text. Custom maps stay in place. A skin can provide `SecondEditionMap_URL`, `SecondEditionTerritoryName_STR`, `SecondEditionTreacheryCardName_STR`, `SecondEditionTreacheryCardType_STR`, and `SecondEditionTreacheryCardImage_URL` overrides without changing First Edition. Cards without matching Second Edition artwork continue to use the skin's existing images.
+
 ## Bot stall recovery
 
 A server-hosted worker schedules bot actions and checks loaded games for bots

@@ -46,6 +46,11 @@ public class Skin : IDescriber
     public Dictionary<int, string> TreacheryCardName_STR = [];
     public Dictionary<int, string> TreacheryCardDescription_STR = [];
     public Dictionary<int, string> TreacheryCardImage_URL = [];
+    public Dictionary<int, string> SecondEditionTerritoryName_STR = [];
+    public Dictionary<int, string> SecondEditionTreacheryCardName_STR = [];
+    public Dictionary<int, string> SecondEditionTreacheryCardImage_URL = [];
+    public Dictionary<TreacheryCardType, string> SecondEditionTreacheryCardType_STR = [];
+    public string SecondEditionMap_URL = string.Empty;
     public Dictionary<TechToken, string> TechTokenDescription_STR = [];
     public Dictionary<int, string> ResourceCardImage_URL = [];
     public Dictionary<StormCard, string> StormCardImage_URL = [];
@@ -1692,6 +1697,37 @@ public class Skin : IDescriber
     #endregion FactionManual
 
     #region LoadingAndSaving
+
+    public Skin ForSecondEdition()
+    {
+        var skin = (Skin)MemberwiseClone();
+        skin.TerritoryName_STR = WithOverrides(TerritoryName_STR, DefaultSkin.SecondEditionTerritoryNames, SecondEditionTerritoryName_STR);
+        skin.TreacheryCardName_STR = WithOverrides(TreacheryCardName_STR, DefaultSkin.SecondEditionCardNames, SecondEditionTreacheryCardName_STR);
+        skin.TreacheryCardImage_URL = WithOverrides(TreacheryCardImage_URL, SecondEditionTreacheryCardImage_URL);
+        skin.TreacheryCardType_STR = WithOverrides(TreacheryCardType_STR, DefaultSkin.SecondEditionCardTypes, SecondEditionTreacheryCardType_STR);
+
+        if (!string.IsNullOrWhiteSpace(SecondEditionMap_URL))
+            skin.Map_URL = SecondEditionMap_URL;
+        else if (Map_URL == DefaultSkin.Default.Map_URL &&
+                 MapDimensions.X == DefaultSkin.Default.MapDimensions.X &&
+                 MapDimensions.Y == DefaultSkin.Default.MapDimensions.Y)
+        {
+            skin.Map_URL = DefaultSkin.SecondEditionMapUrl;
+            skin.DrawResourceIconsOnMap = false; // The printed board already shows the spice locations.
+        }
+
+        return skin;
+    }
+
+    private static Dictionary<TKey, string> WithOverrides<TKey>(Dictionary<TKey, string> original,
+        params Dictionary<TKey, string>[] overrides) where TKey : notnull
+    {
+        var result = new Dictionary<TKey, string>(original);
+        foreach (var dictionary in overrides)
+            foreach (var (key, value) in dictionary)
+                result[key] = value;
+        return result;
+    }
 
     public static Skin Load(string data, Skin donor)
     {

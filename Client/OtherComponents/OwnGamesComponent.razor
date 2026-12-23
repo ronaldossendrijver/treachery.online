@@ -384,7 +384,8 @@
                 }
                 else
                 {
-                    var skinData = Client.CurrentSkin == DefaultSkin.Default ? null : Client.CurrentSkin.SkinToString();
+                    var skin = Client.BaseSkin;
+                    var skinData = skin == DefaultSkin.Default ? null : skin.SkinToString();
                     CreateError = await Client.RequestCreateGame(
                         CreateGameName ?? string.Empty,
                         CreateGamePassword ?? string.Empty, LoadedGameData, skinData);
