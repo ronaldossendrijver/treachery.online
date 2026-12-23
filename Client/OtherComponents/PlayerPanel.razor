@@ -158,6 +158,7 @@
                                                             case nameof(KarmaMonster): <KarmaMonsterComponent /> break;
                                                             case nameof(KarmaWhiteBuy): <KarmaWhiteBuyComponent /> break;
                                                             case nameof(KarmaBrownDiscard): <KarmaBrownDiscardComponent SelectedCard="card" /> break;
+                                                            case nameof(KarmaPrescience) when Game.SecondEdition: <KarmaPrescienceComponent /> break;
                                                             case nameof(KarmaPrescience): <SimpleActionComponent GameEventType="KarmaPrescience" Title="@Client.CurrentSkin.Format("Use {0} to see the entire enemy battle plan?", TreacheryCardType.Karma)" Alert="false" ConfirmLabel="@Client.CurrentSkin.Format("Use {0}", TreacheryCardType.Karma)" /> break;
                                                             case nameof(KarmaPinkDial): <SimpleActionComponent GameEventType="KarmaPinkDial" Title="@Client.CurrentSkin.Format("Use {0} to add the difference between the leader discs to your dial?", TreacheryCardType.Karma)" Alert="false" ConfirmLabel="@Client.CurrentSkin.Format("Use {0}", TreacheryCardType.Karma)" /> break;
                                                             case nameof(StormSpellPlayed): <StormSpellPlayedComponent /> break;
@@ -325,6 +326,9 @@
         var validKarmaCards = Karma.ValidKarmaCards(Game, ShownPlayer).ToList();
         return Client.Actions.Where(action =>
             action == typeof(Karma) ? validKarmaCards.Contains(card) :
+            Game.SecondEdition && (action == typeof(KarmaPrescience) || action == typeof(KarmaFreeRevival) ||
+                action == typeof(KarmaShipmentPrevention) || action == typeof(KarmaMonster)) ?
+                Karma.ValidPowerCards(Game, ShownPlayer).Contains(card) :
             KarmaActionTypes.Contains(action) ? validKarmaCards.FirstOrDefault() == card :
             CardActions.CardUsedBy(action, Game, ShownPlayer) == card);
     }

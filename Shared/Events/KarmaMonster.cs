@@ -28,6 +28,7 @@ public class KarmaMonster : GameEvent
 
     private readonly int _territoryId;
     public bool UseLastSpiceTerritories { get; set; }
+    public int PowerCardId { get; set; } = -1;
 
     [JsonIgnore]
     public Territory? Territory
@@ -42,9 +43,11 @@ public class KarmaMonster : GameEvent
 
     public override Message? Validate()
     {
-        if (Game.Applicable(Rule.SE_Karama) && (!Game.ValidSecondEditionKaramaPowerCards(Player).Any() ||
+        if (Game.Applicable(Rule.SE_Karama) && (!Karma.IsValidPowerCard(Game, Player, PowerCardId) ||
             Player.SpecialKarmaPowerUsed || Initiator != Faction.Yellow))
             return Message.Express("Bless the Maker is unavailable");
+        if (Game.Applicable(Rule.SE_FremenWorms) && UseLastSpiceTerritories && Game.LatestSpiceCardA?.BlowLocations.Any() != true)
+            return Message.Express("There is no previous spice blow to summon a worm to");
         return null;
     }
 
@@ -60,7 +63,7 @@ public class KarmaMonster : GameEvent
     protected override void ExecuteConcreteEvent()
     {
         Game.Discard(Player, Game.Applicable(Rule.SE_Karama)
-            ? Game.ValidSecondEditionKaramaPowerCards(Player).First()
+            ? Karma.PowerCard(Game, Player, PowerCardId)
             : Karma.ValidKarmaCards(Game, Player).FirstOrDefault());
         Player.SpecialKarmaPowerUsed = true;
         Log();
@@ -78,7 +81,9 @@ public class KarmaMonster : GameEvent
 
     public override Message GetMessage()
     {
-        return Message.Express("Using ", TreacheryCardType.Karma, ", ", Initiator, " send ", Concept.Monster, " to ", Territory);
+        return Game.Applicable(Rule.SE_FremenWorms)
+            ? Message.Express(Initiator, " invoke Bless the Maker")
+            : Message.Express("Using ", TreacheryCardType.Karma, ", ", Initiator, " send ", Concept.Monster, " to ", Territory);
     }
 
     #endregion Execution

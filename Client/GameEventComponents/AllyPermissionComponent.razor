@@ -76,7 +76,7 @@
 
         @switch (Faction)
         {
-            case Faction.Red:
+            case Faction.Red when !Game.Applicable(Rule.SE_EmperorAlliance):
                 <div class="ui-mt-1">
                     <label class="ui-mt-1 ui-mb-0">How many revivals will you pay for them (currently: <strong>@(Game.RedWillPayForExtraRevival)</strong>)?</label>
                     <SelectForcesComponent @bind-Value="_emperorWillPayForExtraRevival" Min="0" Max="3" Faction="Player.Ally" Special="false" OnChanged="@SetEdited"/>
@@ -110,7 +110,14 @@
                     Protect them from @Client.CurrentSkin.Describe(Concept.Monster) (currently: <strong>@(Game.YellowWillProtectFromMonster ? "yes" : "no")</strong>)
                 </CheckboxComponent>
 
-                @if (Game.Applicable(Rule.YellowDeterminesStorm))
+                @if (Game.Applicable(Rule.SE_FremenWorms))
+                {
+                    <CheckboxComponent @bind-Value="_fremenAllowsWormRide" OnChanged=SetEdited>
+                        Allow worm rides (currently: <strong>@(Game.YellowAllowsWormRide ? "yes" : "no")</strong>)
+                    </CheckboxComponent>
+                }
+
+                @if (Game.Applicable(Rule.YellowDeterminesStorm) || Game.Applicable(Rule.SE_StormDeck))
                 {
                     <CheckboxComponent @bind-Value="_fremenShareStormPrescience" OnChanged=SetEdited>
                         Share storm knowledge (currently: <strong>@(Game.YellowSharesPrescience ? "yes" : "no")</strong>)
@@ -172,6 +179,7 @@
     internal int _emperorWillPayForExtraRevival;
     internal bool _fremenWillProtectFromShaiHulud;
     internal bool _fremenAllowsThreeFreeRevivals;
+    private bool _fremenAllowsWormRide;
     internal bool _fremenShareStormPrescience;
     internal bool _fremenRefundsDial;
     internal bool _greenSharePrescience;
@@ -214,6 +222,7 @@
                     _fremenWillProtectFromShaiHulud = Game.YellowWillProtectFromMonster;
                     _fremenAllowsThreeFreeRevivals = Game.YellowAllowsThreeFreeRevivals;
                     _fremenShareStormPrescience = Game.YellowSharesPrescience;
+                    _fremenAllowsWormRide = Game.YellowAllowsWormRide;
                     _fremenRefundsDial = Game.YellowRefundsBattleDial;
                     break;
 
@@ -264,6 +273,7 @@
             YellowAllowsThreeFreeRevivals = _fremenAllowsThreeFreeRevivals,
             YellowWillProtectFromMonster = _fremenWillProtectFromShaiHulud,
             YellowSharesPrescience = _fremenShareStormPrescience,
+            YellowAllowsWormRide = _fremenAllowsWormRide,
             YellowRefundsBattleDial = _fremenRefundsDial,
             GreenSharesPrescience = _greenSharePrescience,
             BlueAllowsUseOfVoice = _blueAllyMayUseVoice,

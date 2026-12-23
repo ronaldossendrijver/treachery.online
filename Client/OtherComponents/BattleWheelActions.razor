@@ -30,6 +30,9 @@
                                        ConfirmLabel="@(behind ? "Behind shield" : "In front of shield")" />
                 break;
             case nameof(Prescience): <PrescienceComponent /> break;
+            case nameof(KarmaPrescience) when Game.SecondEdition:
+                <KarmaPrescienceComponent />
+                break;
             case nameof(KarmaPrescience):
                 <SimpleActionComponent GameEventType="KarmaPrescience" BackgroundImage="@GetImage(TreacheryCardType.Karma)" Title="@Client.CurrentSkin.Format("Use {0} to see the entire enemy battle plan", TreacheryCardType.Karma)" Alert="false" ConfirmLabel="@Client.CurrentSkin.Format("Use {0}", TreacheryCardType.Karma)" />
                 break;
