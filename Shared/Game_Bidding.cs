@@ -431,6 +431,13 @@ public partial class Game
     {
         WhiteBiddingJustFinished = CurrentAuctionType == AuctionType.WhiteOnceAround || CurrentAuctionType == AuctionType.WhiteSilent;
 
+        if (!PlayersThatCanBid.Any())
+        {
+            Log("Bidding ends because no faction can bid; remaining cards are returned to the Treachery Deck");
+            ReturnRemainingAuctionCardsAndEndBiddingPhase();
+            return;
+        }
+
         if (CardsOnAuction?.IsEmpty is not true)
         {
             MoveToNextCardOnAuction();
@@ -449,6 +456,24 @@ public partial class Game
                 StartRegularBidding();
             }
         }
+    }
+
+    internal void ReturnRemainingAuctionCardsAndEndBiddingPhase()
+    {
+        Stone(Milestone.AuctionWon);
+
+        if (CardsOnAuction != null)
+        {
+            while (!CardsOnAuction.IsEmpty)
+            {
+                if (Version >= 131) CardsOnAuction.Shuffle();
+
+                var card = CardsOnAuction.Draw();
+                TreacheryDeck!.PutOnTop(card);
+            }
+        }
+
+        EndBiddingPhase();
     }
 
     private void MoveToNextCardOnAuction()

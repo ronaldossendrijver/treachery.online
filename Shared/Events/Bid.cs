@@ -244,19 +244,7 @@ public class Bid : PassableGameEvent, IBid
     private void EveryonePassedBid()
     {
         Log("Bid is passed by everyone; bidding ends and remaining cards are returned to the Treachery Deck");
-        Game.Stone(Milestone.AuctionWon);
-
-        if (Game.CardsOnAuction == null) return;
-
-        while (!Game.CardsOnAuction.IsEmpty)
-        {
-            if (Game.Version >= 131) Game.CardsOnAuction.Shuffle();
-
-            var card = Game.CardsOnAuction.Draw();
-            Game.TreacheryDeck!.PutOnTop(card);
-        }
-
-        Game.EndBiddingPhase();
+        Game.ReturnRemainingAuctionCardsAndEndBiddingPhase();
     }
 
     private TreacheryCard BidWonByOnlyPlayer(Bid bid, Faction paymentReceiver, Deck<TreacheryCard> toDrawFrom)
