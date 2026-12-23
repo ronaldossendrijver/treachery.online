@@ -19,6 +19,8 @@ public partial class Game
     public Faction NextFactionToPerformCustomSetup => Players.Select(p => p.Faction).FirstOrDefault(f => !HasActedOrPassed.Contains(f));
     public Deck<TreacheryCard>? StartingTreacheryCards { get; private set; }
     private TreacheryCard? ExtraStartingCardForBlack { get; set; }
+    internal bool HarkonnenDrawsTraitorsLast => Applicable(Rule.HarkonnenDrawsTraitorsLast) && IsPlaying(Faction.Black);
+    private bool HarkonnenMayMulligan => Applicable(Rule.BlackMulligan) && !Applicable(Rule.SE_HarkonnenRedraw);
 
     #endregion State
 
@@ -101,15 +103,19 @@ public partial class Game
         Stone(Milestone.Shuffled);
         TraitorDeck = CreateAndShuffleTraitorDeck(Random!);
 
-        if (!Applicable(Rule.SE_HarkonnenRedraw) && Applicable(Rule.BlackMulligan) && IsPlaying(Faction.Black))
+        if (HarkonnenDrawsTraitorsLast)
+        {
+            DealInitialTraitors(includeHarkonnen: false);
+            EnterSelectTraitors();
+        }
+        else if (HarkonnenMayMulligan && IsPlaying(Faction.Black))
         {
             DealBlackTraitorCards();
             Enter(Phase.BlackMulligan);
         }
         else
         {
-            for (var i = 1; i <= 4; i++)
-                foreach (var p in Players.Where(p => p.Faction != Faction.Purple)) p.Traitors.Add(TraitorDeck.Draw());
+            DealInitialTraitors(includeHarkonnen: true);
 
             Enter(Applicable(Rule.SE_HarkonnenRedraw) && IsPlaying(Faction.Black),
                 Phase.HarkonnenRedrawingTraitors, EnterSelectTraitors);
@@ -140,6 +146,13 @@ public partial class Game
         for (var i = 1; i <= 4; i++) black.Traitors.Add(TraitorDeck!.Draw());
     }
 
+    internal void DealInitialTraitors(bool includeHarkonnen)
+    {
+        for (var i = 1; i <= 4; i++)
+            foreach (var p in Players.Where(p => p.Faction != Faction.Purple && (includeHarkonnen || p.Faction != Faction.Black)))
+                p.Traitors.Add(TraitorDeck!.Draw());
+    }
+
     internal void EnterSelectTraitors()
     {
         HasActedOrPassed.Clear();
@@ -148,10 +161,34 @@ public partial class Game
 
         if (IsPlaying(Faction.Purple)) HasActedOrPassed.Add(Faction.Purple);
 
-        Enter(Players.Any(p => !(p.Is(Faction.Black) || p.Is(Faction.Purple))), Phase.SelectingTraitors, AssignFaceDancers);
+        Enter(Players.Any(p => !(p.Is(Faction.Black) || p.Is(Faction.Purple))), Phase.SelectingTraitors, FinishSelectingTraitors);
     }
 
-    internal void AssignFaceDancers()
+    internal void FinishSelectingTraitors()
+    {
+        if (!HarkonnenDrawsTraitorsLast)
+        {
+            AssignFaceDancers();
+            return;
+        }
+
+        TraitorDeck!.Shuffle();
+        Stone(Milestone.Shuffled);
+        DealBlackTraitorCards();
+        Log(Faction.Black, " draw their initial traitors");
+
+        if (Applicable(Rule.SE_HarkonnenRedraw))
+            Enter(Phase.HarkonnenRedrawingTraitors);
+        else
+            Enter(HarkonnenMayMulligan, Phase.BlackMulligan, AssignFaceDancers);
+    }
+
+    internal void FinishHarkonnenTraitorSetup()
+    {
+        Enter(HarkonnenDrawsTraitorsLast, AssignFaceDancers, EnterSelectTraitors);
+    }
+
+    private void AssignFaceDancers()
     {
         var purple = GetPlayer(Faction.Purple);
         if (purple != null)

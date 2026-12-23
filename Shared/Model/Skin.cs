@@ -1097,6 +1097,7 @@ public class Skin : IDescriber
             Rule.YellowAllyGetsDialedResourcesRefunded => Format("{0} ally may get {1} dialled in battles refunded in {2} phase", Faction.Yellow, Concept.Resource, MainPhase.Contemplate),
             Rule.BreakAlliancesOnAlliancePhase => "Alliances are  broken at the start of each alliance phase",
             Rule.GreyMaySelectBlackExtraStartingCard => Format("{0} may select from the extra starting card drawn for {1}", Faction.Grey, Faction.Black),
+            Rule.HarkonnenDrawsTraitorsLast => Format("{0} draw their initial traitors after the other factions choose and return their unkept cards", Faction.Black),
 
             _ => "unknown rule"
         };
@@ -1391,9 +1392,12 @@ public class Skin : IDescriber
     {
         return SheetHeader("10 tokens in {7} and 10 tokens in reserve (off-planet)", 10, 2,
                    "You excel in treachery") +
-               Advantage("Traitors", g.Applicable(Rule.SE_HarkonnenRedraw)
+               Advantage("Traitors", (g.Applicable(Rule.SE_HarkonnenRedraw)
                    ? "during setup, you may replace any traitor cards you drew for your own leaders, once. Keep the rest."
                    : "you keep all traitors you draw at the start of the game.") +
+                   (g.Applicable(Rule.HarkonnenDrawsTraitorsLast)
+                       ? " Draw your initial traitors after the other factions choose and return their unkept cards."
+                       : "")) +
                Advantage("Treachery",
                    "you may hold up to 8 treachery cards. At start of game, you are dealt 2 cards instead of 1, and every time you buy a card you get an extra card free from the deck (if you have less than 8 total).") +
                Advantage("Mulligan",

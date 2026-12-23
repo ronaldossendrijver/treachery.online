@@ -652,6 +652,7 @@ public enum Rule
     DisableNovaFlipping = 119,
     BreakAlliancesOnAlliancePhase = 120,
     GreyMaySelectBlackExtraStartingCard = 121,
+    HarkonnenDrawsTraitorsLast = 122,
 
     ExtraKaramaCards = 999,
 

@@ -54,17 +54,11 @@ public class MulliganPerformed : PassableGameEvent
         }
         else
         {
-            DealNonBlackTraitorCards();
-            Game.EnterSelectTraitors();
+            if (!Game.HarkonnenDrawsTraitorsLast) Game.DealInitialTraitors(includeHarkonnen: false);
+            Game.FinishHarkonnenTraitorSetup();
         }
 
         Log();
-    }
-
-    private void DealNonBlackTraitorCards()
-    {
-        for (var i = 1; i <= 4; i++)
-            foreach (var p in Game.Players.Where(p => p.Faction != Faction.Black && p.Faction != Faction.Purple)) p.Traitors.Add(Game.TraitorDeck!.Draw());
     }
 
     public override Message GetMessage()

@@ -59,13 +59,13 @@ public class TraitorsSelected : GameEvent
             Game.TraitorDeck!.Items.Add(l);
             Player.Traitors.Remove(l);
             Player.DiscardedTraitors.Add(l);
-            Player.KnownNonTraitors.Add(l);
+            if (!Game.HarkonnenDrawsTraitorsLast) Player.KnownNonTraitors.Add(l);
         }
 
         Game.HasActedOrPassed.Add(Initiator);
         Log();
 
-        if (Game.EveryoneActedOrPassed) Game.AssignFaceDancers();
+        if (Game.EveryoneActedOrPassed) Game.FinishSelectingTraitors();
     }
 
     public override Message GetMessage()
