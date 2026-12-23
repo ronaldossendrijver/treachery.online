@@ -24,6 +24,17 @@ public sealed class SavegameComponentReplayTests
     ];
 
     [TestMethod]
+    [DataRow("", true)]
+    [DataRow("Do not enter Arrakeen", false)]
+    public void DealOfferReplayTreatsOnlyEmptyTextAsMissing(string text, bool equivalent)
+    {
+        var historicalOffer = new DealOffered { Type = DealType.ForfeitBattle };
+        var reproducedOffer = new DealOffered { Type = DealType.ForfeitBattle, Text = text };
+
+        Assert.AreEqual(equivalent, HistoricalGameEventComparer.AreEquivalent(historicalOffer, reproducedOffer));
+    }
+
+    [TestMethod]
     [TestCategory("Savegame")]
     [Timeout(60 * 60 * 1000, CooperativeCancellation = true)]
     [DoNotParallelize]

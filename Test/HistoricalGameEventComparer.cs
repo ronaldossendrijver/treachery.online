@@ -64,6 +64,11 @@ internal static class HistoricalGameEventComparer
             json.Remove("_forcedKeptOrDiscardedCardIds");
         }
 
+        if (gameEvent is DealOffered { Text: null or "" })
+        {
+            json.Remove(nameof(DealOffered.Text));
+        }
+
         if (gameEvent is AmbassadorActivated)
         {
             if (AmbassadorActivated.GetAmbassador(gameEvent.Game) != Ambassador.Blue)
