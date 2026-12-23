@@ -30,6 +30,8 @@ public static class DefaultSkin
 
     internal static readonly Dictionary<TreacheryCardType, string> SecondEditionCardTypes = new()
     {
+        [TreacheryCardType.ProjectileDefense] = "Kinetic Defense",
+        [TreacheryCardType.Projectile] = "Kinetic Weapon",
         [TreacheryCardType.Metheor] = "Family Atomics",
         [TreacheryCardType.StormSpell] = "Weather Control",
         [TreacheryCardType.Solaris] = "Solaris"

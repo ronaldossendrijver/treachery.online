@@ -62,6 +62,10 @@ public class SkinSerializationTests
 
         Assert.AreEqual("Move to Hole in the Rock", message.ToString(edition));
         Assert.AreEqual("Move to Hole in the Wall", message.ToString(loaded));
+        Assert.AreEqual("Kinetic Weapon", edition.Describe(TreacheryCardType.Projectile));
+        Assert.AreEqual("Kinetic Defense", edition.Describe(TreacheryCardType.ProjectileDefense));
+        Assert.AreEqual("Projectile Weapon", loaded.Describe(TreacheryCardType.Projectile));
+        Assert.AreEqual("Projectile Defense", loaded.Describe(TreacheryCardType.ProjectileDefense));
         Assert.AreEqual("Cave of Birds", edition.Describe(map.HabbanyaSietch));
         Assert.AreEqual("Habbanya Sietch", loaded.Describe(map.HabbanyaSietch));
         Assert.AreEqual("./art/secondedition/map.webp", edition.Map_URL);
@@ -78,7 +82,8 @@ public class SkinSerializationTests
             TerritoryName_STR = { [3] = "Custom Arrakeen" },
             TreacheryCardName_STR = { [21] = "Legacy Atomics" },
             TreacheryCardImage_URL = { [21] = "/custom/atomics.png", [27] = "/custom/weather.png" },
-            SecondEditionTreacheryCardImage_URL = { [27] = "/custom/2e-weather.png" }
+            SecondEditionTreacheryCardImage_URL = { [27] = "/custom/2e-weather.png" },
+            SecondEditionTreacheryCardType_STR = { [TreacheryCardType.Projectile] = "Custom Kinetic Weapon" }
         };
         var loaded = Skin.Load(custom.SkinToString(), DefaultSkin.Default);
         var edition = loaded.ForSecondEdition();
@@ -89,6 +94,7 @@ public class SkinSerializationTests
         Assert.AreEqual("Custom Arrakeen", edition.Describe(new Game().Map.Arrakeen));
         Assert.AreEqual("Family Atomics", edition.Describe(atomics));
         Assert.AreEqual("Legacy Atomics", loaded.Describe(atomics));
+        Assert.AreEqual("Custom Kinetic Weapon", edition.Describe(TreacheryCardType.Projectile));
         Assert.AreEqual("/custom/atomics.png", edition.GetImageUrl(atomics));
         Assert.AreEqual("/custom/2e-weather.png", edition.GetImageUrl(weather));
         Assert.AreEqual("/custom/weather.png", loaded.GetImageUrl(weather));
