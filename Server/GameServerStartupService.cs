@@ -37,6 +37,16 @@ public sealed class GameServerStartupService(
             throw;
         }
 
+        try
+        {
+            var deletedDuplicates = await new ErrorLogService(context).DeleteDuplicatesAsync(cancellationToken);
+            logger.LogInformation("Deleted {DeletedCount} duplicate error-log entries.", deletedDuplicates);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Unable to delete duplicate error-log entries; continuing startup.");
+        }
+
         await GameHub.RestoreGamesAndUserCache(
             dbContextOptions, configuration, gameInfoSummaryCache, gameHubLogger);
     }
