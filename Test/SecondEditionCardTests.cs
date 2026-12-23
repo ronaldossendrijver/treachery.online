@@ -216,18 +216,8 @@ public class SecondEditionCardTests
     [DataRow(false)]
     public void BeforeStormCardKeepsTheOtherCardAvailableToTheSameEligibleFaction(bool atomicsFirst)
     {
-        var game = CreateGame(Faction.Green, Faction.Red);
-        game.Rules.Clear();
-        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        var game = CreateStormCardWindow(Faction.Green, Faction.Green);
         var green = game.GetPlayer(Faction.Green)!;
-        green.Seat = 0;
-        game.GetPlayer(Faction.Red)!.Seat = 1;
-        green.AddForces(game.Map.ShieldWall.Locations.First(), 1, false);
-        green.TreacheryCards.Add(TreacheryCardManager.Lookup.Find(21)!);
-        green.TreacheryCards.Add(TreacheryCardManager.Lookup.Find(27)!);
-        Set(game, nameof(Game.CurrentTurn), 2);
-        Set(game, nameof(Game.CurrentMainPhase), MainPhase.Storm);
-        Set(game, nameof(Game.CurrentPhase), Phase.BeforeStormCard);
 
         var atomics = new MetheorPlayed(game, Faction.Green);
         var weather = new StormSpellPlayed(game, Faction.Green) { MoveAmount = 3 };
@@ -240,6 +230,75 @@ public class SecondEditionCardTests
         Assert.IsNull(second.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
         Assert.IsTrue(game.ShieldWallDestroyed);
         Assert.AreEqual(3, game.NextStormMoves);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void BeforeStormCardLetsALaterFactionRespondWithTheOtherCard(bool atomicsFirst)
+    {
+        var (earlier, later) = StormOrder(CreateGame(Faction.Green, Faction.Red));
+        var game = CreateStormCardWindow(atomicsFirst ? earlier : later, atomicsFirst ? later : earlier);
+
+        GameEvent first = atomicsFirst ? new MetheorPlayed(game, earlier) : new StormSpellPlayed(game, earlier) { MoveAmount = 3 };
+        GameEvent second = atomicsFirst ? new StormSpellPlayed(game, later) { MoveAmount = 3 } : new MetheorPlayed(game, later);
+
+        Assert.IsNull(first.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
+        Assert.Contains(second.GetType(), game.GetApplicableEvents(game.GetPlayer(later)!, false));
+        Assert.IsNull(second.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void BeforeStormCardDoesNotLetAnEarlierFactionRespondAfterALaterOne(bool atomicsFirst)
+    {
+        var (earlier, later) = StormOrder(CreateGame(Faction.Green, Faction.Red));
+        var game = CreateStormCardWindow(atomicsFirst ? later : earlier, atomicsFirst ? earlier : later);
+
+        GameEvent first = atomicsFirst ? new MetheorPlayed(game, later) : new StormSpellPlayed(game, later) { MoveAmount = 3 };
+        var secondType = atomicsFirst ? typeof(StormSpellPlayed) : typeof(MetheorPlayed);
+
+        Assert.Contains(secondType, game.GetApplicableEvents(game.GetPlayer(earlier)!, false));
+        Assert.IsNull(first.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
+        Assert.DoesNotContain(secondType, game.GetApplicableEvents(game.GetPlayer(earlier)!, false));
+    }
+
+    [TestMethod]
+    public void AfterTheStormCardIsRevealedOnlyFamilyAtomicsMayStillBePlayed()
+    {
+        var game = CreateStormCardWindow(Faction.Green, Faction.Green);
+        Set(game, nameof(Game.CurrentPhase), Phase.MetheorAndStormSpell);
+
+        var actions = game.GetApplicableEvents(game.GetPlayer(Faction.Green)!, false);
+
+        Assert.Contains(typeof(MetheorPlayed), actions);
+        Assert.DoesNotContain(typeof(StormSpellPlayed), actions);
+    }
+
+    internal static Game CreateStormCardWindow(Faction atomicsHolder, Faction weatherControlHolder)
+    {
+        var game = CreateGame(Faction.Green, Faction.Red);
+        game.Rules.Clear();
+        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        game.GetPlayer(Faction.Green)!.Seat = 0;
+        game.GetPlayer(Faction.Red)!.Seat = 1;
+        var atomics = game.GetPlayer(atomicsHolder)!;
+        atomics.AddForces(game.Map.ShieldWall.Locations.First(), 1, false);
+        atomics.TreacheryCards.Add(TreacheryCardManager.Items.First(c => c.Type == TreacheryCardType.Metheor));
+        game.GetPlayer(weatherControlHolder)!.TreacheryCards.Add(TreacheryCardManager.Items.First(c => c.Type == TreacheryCardType.StormSpell));
+        Set(game, nameof(Game.CurrentTurn), 2);
+        Set(game, nameof(Game.CurrentMainPhase), MainPhase.Storm);
+        Set(game, nameof(Game.CurrentPhase), Phase.BeforeStormCard);
+        return game;
+    }
+
+    private static (Faction Earlier, Faction Later) StormOrder(Game game)
+    {
+        game.GetPlayer(Faction.Green)!.Seat = 0;
+        game.GetPlayer(Faction.Red)!.Seat = 1;
+        var first = PlayerSequence.DetermineFirstPlayer(game).Faction;
+        return (first, first == Faction.Green ? Faction.Red : Faction.Green);
     }
 
     [TestMethod]
@@ -292,4 +351,34 @@ public class SecondEditionCardTests
 
     private static void Invoke(Game game, string name, params object?[] values) =>
         typeof(Game).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(game, values);
+}
+
+[TestClass]
+[DoNotParallelize]
+public sealed class SecondEditionStormCardPanelTests
+{
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void PlayerPanelKeepsThePlayButtonForTheOtherStormCard(bool atomicsFirst)
+    {
+        var game = SecondEditionCardTests.CreateStormCardWindow(Faction.Green, Faction.Green);
+        var green = game.GetPlayer(Faction.Green)!;
+        using var test = new ComponentTestContext(game);
+        test.Client.Actions.Returns(_ => game.GetApplicableEvents(green, false));
+        var atomics = green.Card(TreacheryCardType.Metheor)!;
+        var weather = green.Card(TreacheryCardType.StormSpell)!;
+        var skin = DefaultSkin.Default;
+
+        var panel = test.RenderContext.Render<PlayerPanel>(p => p.Add(x => x.ShownPlayer, green));
+        Assert.HasCount(2, panel.FindAll("button.player-hand-card.is-card-use-available"));
+
+        GameEvent first = atomicsFirst ? new MetheorPlayed(game, Faction.Green) : new StormSpellPlayed(game, Faction.Green) { MoveAmount = 3 };
+        Assert.IsNull(first.Execute(true, false));
+        panel.Render();
+
+        var remaining = panel.FindAll("button.player-hand-card.is-card-use-available");
+        Assert.HasCount(1, remaining);
+        Assert.AreEqual($"Use {skin.Describe(atomicsFirst ? weather : atomics)}", remaining[0].GetAttribute("aria-label"));
+    }
 }
