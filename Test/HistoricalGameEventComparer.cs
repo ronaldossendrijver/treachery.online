@@ -64,11 +64,17 @@ internal static class HistoricalGameEventComparer
             json.Remove("_forcedKeptOrDiscardedCardIds");
         }
 
-        if (gameEvent is AmbassadorActivated &&
-            (json["_brownCardIds"] is null ||
-             string.IsNullOrEmpty(json["_brownCardIds"]?.GetValue<string>())))
+        if (gameEvent is AmbassadorActivated)
         {
-            json.Remove("_brownCardIds");
+            if (AmbassadorActivated.GetAmbassador(gameEvent.Game) != Ambassador.Blue)
+            {
+                json.Remove(nameof(AmbassadorActivated.BlueSelectedAmbassador));
+            }
+
+            if (string.IsNullOrEmpty(json["_brownCardIds"]?.GetValue<string>()))
+            {
+                json.Remove("_brownCardIds");
+            }
         }
 
         if (gameEvent is ClairVoyancePlayed clairvoyance)

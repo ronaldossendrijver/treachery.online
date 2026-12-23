@@ -243,7 +243,7 @@
     }
 
     protected override AmbassadorActivated ConfirmedResult => new(Game, Faction) { 
-        BlueSelectedAmbassador = ActualAmbassador,  
+        BlueSelectedAmbassador = AmbassadorActivated.GetAmbassador(Game) == Ambassador.Blue ? ActualAmbassador : Ambassador.None,
         BrownCards = BrownCards,
         PinkOfferAlliance = PinkOfferAlliance, PinkGiveVidalToAlly = PinkGiveVidal, PinkTakeVidal = PinkTakeVidal,
         YellowOrOrangeTo = YellowOrOrangeToLocation, 

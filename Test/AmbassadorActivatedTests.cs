@@ -8,6 +8,7 @@
  */
 
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Treachery.Shared;
 using Treachery.Shared.Model;
@@ -17,6 +18,50 @@ namespace Treachery.Test;
 [TestClass]
 public class AmbassadorActivatedTests
 {
+    [TestMethod]
+    [DoNotParallelize]
+    [DataRow(Ambassador.Green, Ambassador.None)]
+    [DataRow(Ambassador.Blue, Ambassador.Green)]
+    public void ConfirmOnlySubmitsABlueSelectionForTheBlueAmbassador(
+        Ambassador placedAmbassador, Ambassador expectedSelection)
+    {
+        var game = new Game();
+        game.Players.Add(new Player(game, Faction.Pink));
+        game.Players.Add(new Player(game, Faction.Red));
+        var location = game.Map.Arrakeen;
+        game.AmbassadorsOnPlanet.Add(location.Territory, placedAmbassador);
+        typeof(Game).GetProperty(nameof(Game.UnassignedAmbassadors))!
+            .SetValue(game, new Deck<Ambassador>([Ambassador.Green, Ambassador.Red], new LoggedRandom()));
+        var intrusions = (Queue<Intrusion>)typeof(Game)
+            .GetProperty("Intrusions", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(game)!;
+        intrusions.Enqueue(new Intrusion(new Shipment(game, Faction.Red) { To = location }, IntrusionType.Ambassador));
+
+        using var test = new ComponentTestContext(game, Faction.Pink);
+        var component = test.RenderContext.Render<AmbassadorActivatedComponent>();
+
+        component.Find(".ui-btn-confirm").Click();
+
+        var submitted = test.Client.ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<AmbassadorActivated>()
+            .Single();
+        Assert.AreEqual(expectedSelection, submitted.BlueSelectedAmbassador);
+
+        var historical = new AmbassadorActivated(game, Faction.Pink)
+        {
+            BlueSelectedAmbassador = Ambassador.Green,
+            YellowOrOrangeTo = null,
+            GreyCard = null
+        };
+        HistoricalGameEventComparer.AssertEquivalent(historical, submitted, "Historical ambassador activation");
+
+        if (placedAmbassador == Ambassador.Blue)
+        {
+            historical.BlueSelectedAmbassador = Ambassador.Red;
+            Assert.IsFalse(HistoricalGameEventComparer.AreEquivalent(historical, submitted));
+        }
+    }
+
     [TestMethod]
     public void FremenAmbassadorOnlyAllowsVisibleAttachedLocations()
     {
