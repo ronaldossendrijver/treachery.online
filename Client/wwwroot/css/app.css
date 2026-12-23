@@ -1704,7 +1704,7 @@ svg {
 .deal-faction-icon { max-width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)); }
 .deal-parties { display: flex; align-items: center; gap: 6px; }
 .deals-empty { margin: 0; color: var(--ivory-muted); }
-.map-faction-actions { position: absolute; z-index: 6; top: 14px; left: 14px; display: flex; flex-direction: column; width: min(350px, calc(100% - 28px)); max-height: min(76dvh, 720px); overflow: hidden; border: 1px solid color-mix(in srgb, var(--map-faction-color) 55%, var(--line)); border-inline-start: 3px solid var(--map-faction-color); border-radius: 10px; background: rgba(37, 36, 32, 0.96); color: var(--ivory); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48); backdrop-filter: blur(8px); }
+.map-faction-actions { position: absolute; z-index: 6; top: 14px; right: 14px; left: 14px; display: flex; flex-direction: column; max-width: 420px; max-height: min(76dvh, 720px); overflow: hidden; border: 1px solid color-mix(in srgb, var(--map-faction-color) 55%, var(--line)); border-inline-start: 3px solid var(--map-faction-color); border-radius: 10px; background: rgba(37, 36, 32, 0.96); color: var(--ivory); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48); backdrop-filter: blur(8px); }
 .map-report-dock { position: absolute; z-index: 4; bottom: 14px; left: 14px; display: flex; flex-direction: column; justify-content: flex-end; width: min(272px, calc(100% - 126px)); max-width: calc(100% - 28px); max-height: calc(100% - 28px); color: var(--ivory); }
 .map-report-panel { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid rgba(200, 177, 122, 0.5); border-radius: 11px; background: radial-gradient(120% 60% at 0% 0%, rgba(213, 138, 66, 0.14), transparent 60%), linear-gradient(180deg, rgba(46, 43, 37, 0.95), rgba(26, 25, 22, 0.95)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 196, 0.1); backdrop-filter: blur(8px); animation: fadeIn 1s; }
 .map-report-panel::before { position: absolute; top: 0; right: 14px; left: 14px; height: 1px; background: linear-gradient(90deg, transparent, rgba(243, 194, 122, 0.85), transparent); content: ""; pointer-events: none; }
@@ -1877,8 +1877,8 @@ svg {
 .map-faction-gift .ui-card-body { padding: 0; background: transparent; color: var(--ivory); }
 .donation-selected-faction { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #ecd297; font-size: 0.78rem; font-weight: 750; }
 .donation-selected-faction img { width: 32px; height: 32px; object-fit: contain; }
-.map-faction-tabs { display: flex; flex: 0 0 auto; gap: 2px; min-width: 0; padding: 6px 10px 0; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
-.map-faction-tab { position: relative; flex: 0 0 auto; min-height: 34px; padding: 6px 12px; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; background: transparent; color: var(--ivory-muted); font-size: 0.76rem; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.map-faction-tabs { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 2px; min-width: 0; padding: 6px 10px 0; border-bottom: 1px solid var(--line); }
+.map-faction-tab { position: relative; flex: 0 0 auto; max-width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; background: transparent; color: var(--ivory-muted); font-size: 0.76rem; font-weight: 750; overflow-wrap: anywhere; cursor: pointer; }
 .map-faction-tab:hover { color: var(--ivory); background: rgba(255, 255, 255, 0.04); }
 .map-faction-tab.is-active { border-color: var(--line); background: rgba(193, 167, 108, 0.12); color: #f1d796; }
 .map-faction-tab.is-active::after { position: absolute; right: 8px; bottom: -1px; left: 8px; height: 2px; border-radius: 2px; background: var(--map-faction-color, var(--brass-bright)); content: ""; }
@@ -2069,7 +2069,7 @@ button.communications-user:hover { background: rgba(255, 255, 255, 0.045); }
     .map-launchers .communications-online-count, .map-launchers .deals-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; margin: 0; padding: 0 4px; font-size: 0.58rem; }
     .map-launchers .communications-launcher, .map-launchers .deals-launcher { position: relative; inset: auto; }
     .deals-launcher { right: 12px; bottom: max(126px, calc(env(safe-area-inset-bottom) + 66px)); }
-    .map-faction-actions { z-index: 9; top: 56px; left: 8px; width: min(330px, calc(100% - 16px)); max-height: calc(100dvh - 140px); }
+    .map-faction-actions { z-index: 9; top: 56px; right: 8px; left: 8px; max-height: calc(100dvh - 140px); }
     .whats-new-trigger { padding: 4px 3px 4px 9px; font-size: 0.66rem; }
     .whats-new-popover { max-height: calc(100dvh - 190px); font-size: 0.76rem; }
     .communications-launcher { right: 12px; bottom: max(72px, calc(env(safe-area-inset-bottom) + 12px)); min-height: 42px; }

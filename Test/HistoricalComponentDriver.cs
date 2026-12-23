@@ -453,6 +453,7 @@ internal static class HistoricalComponentDriver
                 c._emperorWillPayForExtraRevival = allyPermission.RedWillPayForExtraRevival;
                 c._fremenWillProtectFromShaiHulud = allyPermission.YellowWillProtectFromMonster;
                 c._fremenAllowsThreeFreeRevivals = allyPermission.YellowAllowsThreeFreeRevivals;
+                c._fremenAllowsWormRide = allyPermission.YellowAllowsWormRide;
                 c._fremenShareStormPrescience = allyPermission.YellowSharesPrescience;
                 c._fremenRefundsDial = allyPermission.YellowRefundsBattleDial;
                 c._greenSharePrescience = allyPermission.GreenSharesPrescience;
