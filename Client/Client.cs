@@ -23,7 +23,20 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 {
     //General info
     public ServerInfo? ServerInfo { get; private set; }
-    public Skin CurrentSkin { get; set; } = DefaultSkin.Default;
+    private Skin _baseSkin = DefaultSkin.Default;
+    private Skin? _secondEditionSkin;
+    public Skin BaseSkin => _baseSkin;
+    public Skin CurrentSkin
+    {
+        get => Game?.SecondEdition == true
+            ? _secondEditionSkin ??= _baseSkin == DefaultSkin.Default ? DefaultSkin.SecondEdition : _baseSkin.ForSecondEdition()
+            : _baseSkin;
+        set
+        {
+            _baseSkin = value;
+            _secondEditionSkin = null;
+        }
+    }
     public bool IsConnected => _connection.State == HubConnectionState.Connected;
     
     //Admin info
@@ -347,7 +360,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
         CurrentSkin = Skin.Load(skinData, DefaultSkin.Default);
 
-        Message.DefaultDescriber = CurrentSkin;
+        Message.DefaultDescriber = _baseSkin;
 
         Refresh(nameof(HandleSetSkin));
         RefreshPopovers();

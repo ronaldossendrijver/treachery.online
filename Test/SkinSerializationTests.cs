@@ -49,4 +49,48 @@ public class SkinSerializationTests
         Assert.AreEqual(customCardImage, loaded.GetImageUrl(TreacheryCardManager.Lookup.Find(1)));
         Assert.AreEqual(DefaultSkin.Default.TreacheryCardImage_URL[200], loaded.GetImageUrl(solaris));
     }
+
+    [TestMethod]
+    public void EditionUsesBoardLabelsInMessagesWithoutChangingTheSavedSkin()
+    {
+        var custom = new Skin { TerritoryName_STR = { [21] = "Hole in the Wall" } };
+        var loaded = Skin.Load(custom.SkinToString(), DefaultSkin.Default);
+        var edition = loaded.ForSecondEdition();
+        var map = new Game().Map;
+        var hole = map.Locations(false).First(l => l.Territory.SkinId == 21).Territory;
+        var message = Message.Express("Move to ", hole);
+
+        Assert.AreEqual("Move to Hole in the Rock", message.ToString(edition));
+        Assert.AreEqual("Move to Hole in the Wall", message.ToString(loaded));
+        Assert.AreEqual("Cave of Birds", edition.Describe(map.HabbanyaSietch));
+        Assert.AreEqual("Habbanya Sietch", loaded.Describe(map.HabbanyaSietch));
+        Assert.AreEqual("./art/secondedition/map.webp", edition.Map_URL);
+        Assert.AreEqual("./art/map.svg", loaded.Map_URL);
+        Assert.IsFalse(edition.DrawResourceIconsOnMap);
+    }
+
+    [TestMethod]
+    public void EditionOverridesRoundTripAndKeepCustomMapAndFallbackArt()
+    {
+        var custom = new Skin
+        {
+            Map_URL = "/custom/map.svg",
+            TerritoryName_STR = { [3] = "Custom Arrakeen" },
+            TreacheryCardName_STR = { [21] = "Legacy Atomics" },
+            TreacheryCardImage_URL = { [21] = "/custom/atomics.png", [27] = "/custom/weather.png" },
+            SecondEditionTreacheryCardImage_URL = { [27] = "/custom/2e-weather.png" }
+        };
+        var loaded = Skin.Load(custom.SkinToString(), DefaultSkin.Default);
+        var edition = loaded.ForSecondEdition();
+        var atomics = TreacheryCardManager.Lookup.Find(21)!;
+        var weather = TreacheryCardManager.Lookup.Find(27)!;
+
+        Assert.AreEqual("/custom/map.svg", edition.Map_URL);
+        Assert.AreEqual("Custom Arrakeen", edition.Describe(new Game().Map.Arrakeen));
+        Assert.AreEqual("Family Atomics", edition.Describe(atomics));
+        Assert.AreEqual("Legacy Atomics", loaded.Describe(atomics));
+        Assert.AreEqual("/custom/atomics.png", edition.GetImageUrl(atomics));
+        Assert.AreEqual("/custom/2e-weather.png", edition.GetImageUrl(weather));
+        Assert.AreEqual("/custom/weather.png", loaded.GetImageUrl(weather));
+    }
 }

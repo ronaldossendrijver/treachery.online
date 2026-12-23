@@ -338,6 +338,7 @@ public partial class GameHub
             if (whatHappened.Count == 0)
                 return;
 
+            var skin = game.Game.SecondEdition ? DefaultSkin.SecondEdition : DefaultSkin.Default;
             var history = $"The game was just started. Have fun!";
             if (whatHappened.Count > 1)
             {
@@ -345,14 +346,14 @@ public partial class GameHub
                 history += "<ul>";
                 foreach (var evt in whatHappened.Where(e => e is not EstablishPlayers))
                 {
-                    history += $"<li>{evt.GetShortMessage().ToString(DefaultSkin.Default)}</li>";
+                    history += $"<li>{evt.GetShortMessage().ToString(skin)}</li>";
                 }
                 history += "</ul>";
             }
             
             var turnInfo = game.Game.CurrentTurn == 0 ? 
                 "Setting up a new game" : 
-                DefaultSkin.Default.Format("Turn: {0}, phase: {1}", game.Game.CurrentTurn, game.Game.CurrentPhase);
+                skin.Format("Turn: {0}, phase: {1}", game.Game.CurrentTurn, game.Game.CurrentPhase);
             
             await using var context = GetDbContext();
 
@@ -368,7 +369,7 @@ public partial class GameHub
 
                 var status = GameStatus.DetermineStatus(game.Game, player, true);
                 
-                var statusInfo = status.GetMessage(player, game.Game.IsHost(userId)).ToString(DefaultSkin.Default);
+                var statusInfo = status.GetMessage(player, game.Game.IsHost(userId)).ToString(skin);
 
                 var waitingFor = status.WaitingForHost ? "Players are waiting for the host to continue the game " + nl :
                     status.WaitingForPlayers.Any() ? "Waiting for: " + string.Join(", ", status.WaitingForPlayers.Select(p => p.Name)) + nl : string.Empty;

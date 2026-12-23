@@ -212,6 +212,37 @@ public class SecondEditionCardTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void BeforeStormCardKeepsTheOtherCardAvailableToTheSameEligibleFaction(bool atomicsFirst)
+    {
+        var game = CreateGame(Faction.Green, Faction.Red);
+        game.Rules.Clear();
+        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        var green = game.GetPlayer(Faction.Green)!;
+        green.Seat = 0;
+        game.GetPlayer(Faction.Red)!.Seat = 1;
+        green.AddForces(game.Map.ShieldWall.Locations.First(), 1, false);
+        green.TreacheryCards.Add(TreacheryCardManager.Lookup.Find(21)!);
+        green.TreacheryCards.Add(TreacheryCardManager.Lookup.Find(27)!);
+        Set(game, nameof(Game.CurrentTurn), 2);
+        Set(game, nameof(Game.CurrentMainPhase), MainPhase.Storm);
+        Set(game, nameof(Game.CurrentPhase), Phase.BeforeStormCard);
+
+        var atomics = new MetheorPlayed(game, Faction.Green);
+        var weather = new StormSpellPlayed(game, Faction.Green) { MoveAmount = 3 };
+        GameEvent first = atomicsFirst ? atomics : weather;
+        GameEvent second = atomicsFirst ? weather : atomics;
+
+        Assert.IsNull(first.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
+        Assert.AreEqual(Phase.BeforeStormCard, game.CurrentPhase);
+        Assert.Contains(second.GetType(), game.GetApplicableEvents(green, false));
+        Assert.IsNull(second.Execute(true, false)?.ToString(DefaultSkin.SecondEdition));
+        Assert.IsTrue(game.ShieldWallDestroyed);
+        Assert.AreEqual(3, game.NextStormMoves);
+    }
+
+    [TestMethod]
     public void WarMachineAllowsFourStarsAndOneLeaderOutsideNormalLimits()
     {
         var game = CreateGame(Faction.Red, Faction.Green);
