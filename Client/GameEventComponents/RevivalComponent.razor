@@ -41,31 +41,32 @@
                 AmountOfSpecialForces = 0;
             }
 
-            if (Revival.ValidMaxRevivalsByRed(Game, Player) > 0)
+            var maxRevivalsByRed = Revival.ValidMaxRevivalsByRed(Game, Player);
+            var maxForcesByRed = Math.Min(maxRevivalsByRed, Player.ForcesKilled);
+            var maxSpecialForcesByRed = Player.Is(Faction.Grey)
+                ? Math.Min(maxRevivalsByRed, Player.SpecialForcesKilled)
+                : Math.Min(maxRevivalsByRed, Revival.ValidMaxRevivals(Game, Player, true, UseRedSecretAlly));
+
+            if (maxForcesByRed > 0 || maxSpecialForcesByRed > 0)
             {
-                <div class="ui-mt-2">You may select up to <SimpleNumberComponent>@Revival.ValidMaxRevivalsByRed(Game, Player)</SimpleNumberComponent> forces to be revived by your ally:</div>
+                <div class="ui-mt-2">You may select up to <SimpleNumberComponent>@maxRevivalsByRed</SimpleNumberComponent> forces to be revived by your ally:</div>
+            }
 
-                if (Revival.ValidMaxRevivals(Game, Player, false, UseRedSecretAlly) > 0)
-                {
-                    <SelectForcesComponent @bind-Value="ForcesPaidByRed" Min="0" Max="Revival.ValidMaxRevivalsByRed(Game, Player)" Faction="Faction" Special="false" />
-                }
-                else
-                {
-                    ForcesPaidByRed = 0;
-                }
-
-                if (Revival.ValidMaxRevivals(Game, Player, true, UseRedSecretAlly) > 0)
-                {
-                    <SelectForcesComponent @bind-Value="SpecialForcesPaidByRed" Min="0" Max="Revival.ValidMaxRevivalsByRed(Game, Player)" Faction="Faction" Special="true" />
-                }
-                else
-                {
-                    SpecialForcesPaidByRed = 0;
-                }
+            if (maxForcesByRed > 0)
+            {
+                <SelectForcesComponent @bind-Value="ForcesPaidByRed" Min="0" Max="maxForcesByRed" Faction="Faction" Special="false" />
             }
             else
             {
                 ForcesPaidByRed = 0;
+            }
+
+            if (maxSpecialForcesByRed > 0)
+            {
+                <SelectForcesComponent @bind-Value="SpecialForcesPaidByRed" Min="0" Max="maxSpecialForcesByRed" Faction="Faction" Special="true" />
+            }
+            else
+            {
                 SpecialForcesPaidByRed = 0;
             }
 
@@ -137,7 +138,7 @@
 
             <div class="ui-mt-1 ui-text-end">Revival cost for you: <ResourcesComponent Value="@CostOfRevival.TotalCostForPlayer" Size="20"/></div>
 
-            if (Player.Ally == Faction.Red)
+            if (Player.Ally == Faction.Red && !Game.Applicable(Rule.SE_EmperorAlliance))
             {
                 <div class="ui-mt-1 ui-text-end">Revival cost for @Client.CurrentSkin.Describe(Faction.Red): <ResourcesComponent Value="@CostOfRevival.CostForEmperor" Size="20"/></div>
             }

@@ -8,15 +8,100 @@
  */
 
 using System.Linq;
+using Bunit;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using Treachery.Client.GameEventComponents;
+using Treachery.Client.GenericComponents;
 using Treachery.Shared;
 using Treachery.Shared.Model;
 
 namespace Treachery.Test;
 
 [TestClass]
+[DoNotParallelize]
 public class RevivalTests
 {
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FremenCanSelectEmperorFundedRevivalsAfterFreeRevivalOnlyWhenRulesAllow(bool secondEdition)
+    {
+        var game = new Game();
+        if (secondEdition) game.Rules.Add(Rule.SE_EmperorAlliance);
+        var fremen = new Player(game, Faction.Yellow) { Ally = Faction.Red, ForcesKilled = 5 };
+        var emperor = new Player(game, Faction.Red) { Ally = Faction.Yellow, Resources = 6 };
+        game.Players.AddRange([fremen, emperor]);
+        Assert.IsNull(new AllyPermission(game, Faction.Red) { RedWillPayForExtraRevival = 3 }.Execute(false, true));
+
+        game.ClaimFreeRevival(fremen);
+
+        using var test = new ComponentTestContext(game, Faction.Yellow);
+        var component = test.RenderContext.Render<RevivalComponent>();
+        var pickers = component.FindComponents<SelectForcesComponent>();
+
+        if (secondEdition)
+        {
+            Assert.IsEmpty(pickers);
+            Assert.DoesNotContain("Revival cost for Emperor", component.Markup);
+        }
+        else
+        {
+            var picker = pickers.Single();
+            Assert.IsFalse(picker.Instance.Special);
+            Assert.AreEqual(2, picker.Instance.Max);
+
+            picker.Find(".arrow-up").Click();
+            component.Find("button.ui-btn-confirm").Click();
+
+            _ = test.Client.Received(1).RequestGameEvent(Arg.Is<Revival>(r =>
+                r.AmountOfForces == 0 && r.ExtraForcesPaidByRed == 1));
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AlliancePanelOnlyOffersEmperorFundedRevivalsWhenRulesAllow(bool secondEdition)
+    {
+        var game = new Game();
+        if (secondEdition) game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        game.Players.AddRange([
+            new Player(game, Faction.Red) { Ally = Faction.Yellow },
+            new Player(game, Faction.Yellow) { Ally = Faction.Red }
+        ]);
+
+        using var test = new ComponentTestContext(game, Faction.Red);
+        var component = test.RenderContext.Render<AllyPermissionComponent>();
+
+        Assert.AreEqual(!secondEdition, component.Markup.Contains("How many revivals will you pay"));
+    }
+
+    [TestMethod]
+    public void FremenAlliancePanelCanGrantSecondEditionWormRidesAndStormPrescience()
+    {
+        var game = new Game();
+        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        game.Players.AddRange([
+            new Player(game, Faction.Yellow) { Ally = Faction.Red },
+            new Player(game, Faction.Red) { Ally = Faction.Yellow }
+        ]);
+        Assert.IsNull(new AllyPermission(game, Faction.Yellow).Execute(false, true));
+
+        using var test = new ComponentTestContext(game, Faction.Yellow);
+        var component = test.RenderContext.Render<AllyPermissionComponent>();
+        foreach (var label in new[] { "Allow worm rides", "Share storm knowledge" })
+        {
+            component.FindAll("label.ui-form-check-label").Single(element => element.TextContent.Contains(label))
+                .ParentElement!.QuerySelector("input[type=checkbox]")!.Change(true);
+        }
+
+        component.Find("button.ui-btn-confirm").Click();
+
+        _ = test.Client.Received(1).RequestGameEvent(Arg.Is<AllyPermission>(permission =>
+            permission.YellowAllowsWormRide && permission.YellowSharesPrescience));
+    }
+
     [TestMethod]
     [DataRow(169, false, true)]
     [DataRow(195, false, true)]

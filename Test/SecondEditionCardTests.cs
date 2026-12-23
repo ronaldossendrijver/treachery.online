@@ -6,6 +6,51 @@ namespace Treachery.Test;
 public class SecondEditionCardTests
 {
     [TestMethod]
+    [DataRow(Faction.Green, MainPhase.Battle, Phase.BattlePhase, typeof(KarmaPrescience))]
+    [DataRow(Faction.Yellow, MainPhase.Blow, Phase.BlowReport, typeof(KarmaMonster))]
+    [DataRow(Faction.Red, MainPhase.Resurrection, Phase.ResurrectionReport, typeof(KarmaFreeRevival))]
+    [DataRow(Faction.Orange, MainPhase.ShipmentAndMove, Phase.ShipmentAndMoveConcluded, typeof(KarmaShipmentPrevention))]
+    public void FactionKaramaPowersAreAvailableInTheSecondEditionPreset(Faction faction, MainPhase mainPhase, Phase phase, Type power)
+    {
+        var game = CreateGame(faction, Faction.Black);
+        game.Rules.Clear();
+        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        Set(game, nameof(Game.CurrentMainPhase), mainPhase);
+        Set(game, nameof(Game.CurrentPhase), phase);
+        Set(game, nameof(Game.CurrentTurn), 2);
+        if (faction == Faction.Green)
+            Set(game, nameof(Game.CurrentBattle), new BattleInitiated(game, faction) { Target = Faction.Black });
+        var player = game.GetPlayer(faction)!;
+
+        Assert.DoesNotContain(power, game.GetApplicableEvents(player, false));
+        player.TreacheryCards.Add(TreacheryCardManager.Items.First(c => c.Type == TreacheryCardType.Karma));
+        Assert.Contains(power, game.GetApplicableEvents(player, false));
+
+        game.Rules.Remove(Rule.SE_Karama);
+        Assert.DoesNotContain(power, game.GetApplicableEvents(player, false));
+    }
+
+    [TestMethod]
+    public void BlessTheMakerSpendsTheSelectedPowerCardAndOpensTheNexus()
+    {
+        var game = CreateGame(Faction.Yellow, Faction.Black);
+        game.Rules.AddRange([Rule.SE_FremenWorms, Rule.SpiritWorldKarama]);
+        Set(game, nameof(Game.CurrentMainPhase), MainPhase.Blow);
+        Set(game, nameof(Game.CurrentPhase), Phase.BlowReport);
+        Set(game, nameof(Game.CurrentTurn), 2);
+        var fremen = game.GetPlayer(Faction.Yellow)!;
+        var karama = TreacheryCardManager.Items.First(c => c.Type == TreacheryCardType.Karma);
+        var caravan = TreacheryCardManager.Items.First(c => c.Type == TreacheryCardType.Caravan);
+        fremen.TreacheryCards.AddRange([karama, caravan]);
+        var power = new KarmaMonster(game, Faction.Yellow) { PowerCardId = TreacheryCardManager.Lookup.GetId(caravan) };
+
+        Assert.IsNull(power.Execute(true, false));
+        Assert.Contains(karama, fremen.TreacheryCards);
+        Assert.DoesNotContain(caravan, fremen.TreacheryCards);
+        Assert.AreEqual(Phase.AllianceA, game.CurrentPhase);
+    }
+
+    [TestMethod]
     public void VoiceTargetsCategoriesAndCannotCommandWorthlessOrCheapHeroes()
     {
         var game = CreateGame(Faction.Blue, Faction.Red);

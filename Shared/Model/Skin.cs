@@ -1372,9 +1372,13 @@ public class Skin : IDescriber
                    "you may force your opponent to tell you your choice of one of the four elements he will use in his battle plan against you; the leader, the weapon, the defense or the number dialed. If your opponent tells you that he is not playing a weapon or defense, you may not ask something else.") +
                AdvancedHeader(g, Rule.GreenMessiah, Rule.AdvancedKarama) +
                Advantage(g, Rule.GreenMessiah, Concept.Messiah,
-                   "after losing a total of at least 7 forces in battle, you may use the {20}. It cannot be used alone in battle but may add its +2 strength to any one leader or {13} per turn. If the leader or {13} is killed, the {20} has no effect in the battle. {20} can only be killed if blown up by a {18}/{17} explosion. A leader accompanied by {20} cannot turn traitor. If killed, the {20} must be revived like any other leader. The {20} has no effect on {0} leader revival.") +
-               Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
-                   "you may use {19} to see one player's entire battle plan.") +
+                   "after losing a total of at least 7 forces in battle, you may use the {20}. It cannot be used alone in battle but may add its +2 strength to any one leader or {13} per turn. If the leader or {13} is killed, the {20} has no effect in the battle. {20} can only be killed if blown up by a {18}/{17} explosion. A leader accompanied by {20} cannot turn traitor. " +
+                   (g.Applicable(Rule.SE_LeaderRevival)
+                       ? "If killed, you can revive the {20} for 2 {16} without waiting for your other leaders to become eligible for revival."
+                       : "If killed, the {20} must be revived like any other leader. The {20} has no effect on {0} leader revival.")) +
+               (g.SecondEdition
+                   ? Advantage(g, Rule.SE_Karama, "Golden Path", "once per game, use {19} to see one player's entire battle plan in your battle.")
+                   : Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma, "you may use {19} to see one player's entire battle plan.")) +
                @"<h5>Alliance</h5>
                 <p>You may assist your allies by forcing their opponents to tell them one element of their battle plan.</p>
                 <h5>Strategy</h5>
@@ -1387,16 +1391,21 @@ public class Skin : IDescriber
     {
         return SheetHeader("10 tokens in {7} and 10 tokens in reserve (off-planet)", 10, 2,
                    "You excel in treachery") +
-               Advantage("Traitors", "you keep all traitors you draw at the start of the game.") +
+               Advantage("Traitors", g.Applicable(Rule.SE_HarkonnenRedraw)
+                   ? "during setup, you may replace any traitor cards you drew for your own leaders, once. Keep the rest."
+                   : "you keep all traitors you draw at the start of the game.") +
                Advantage("Treachery",
                    "you may hold up to 8 treachery cards. At start of game, you are dealt 2 cards instead of 1, and every time you buy a card you get an extra card free from the deck (if you have less than 8 total).") +
-               Advantage(g, Rule.BlackMulligan, "Mulligan",
-                   "at start, when you draw 2 or more of your own leaders as traitors, you may shuffle them back and redraw four traitors.") +
+               Advantage("Mulligan",
+                   "at start, when you draw 2 or more of your own leaders as traitors, you may shuffle them back and redraw four traitors.",
+                   g.Applicable(Rule.BlackMulligan) && !g.Applicable(Rule.SE_HarkonnenRedraw)) +
                AdvancedHeader(g, Rule.BlackCapturesOrKillsLeaders, Rule.AdvancedKarama) +
                Advantage(g, Rule.BlackCapturesOrKillsLeaders, "Captured leaders",
                    "every time you win a battle you can select randomly one leader from the loser (including the leader used in battle, if not killed, but excluding all leaders already used elsewhere that turn). You can kill that leader for 2 {16}; or use the leader once in a battle after which you must return it to the original owner. If all your own leaders have been killed, all captured leaders are immediately returned to their original owners. Killed captured leaders are put in the 'tanks' from which the original owners can revive them (subject to the revival rules).") +
-               Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
-                   "during the Bidding phase, you may use {19} to take at random up to all treachery cards of any one player of your choice, as long has your maximum hand size is not exceeded. Then, for each card you took you must give him one of your cards in return.") +
+               (g.Applicable(Rule.SE_HarkonnenVendetta)
+                   ? Advantage("Vendetta", "once per game at the end of bidding, use {19} to take one random treachery card from each opponent with cards and draw one from the deck. Return a card to each opponent you took one from, then discard down to your hand limit if needed.")
+                   : Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
+                       "during the Bidding phase, you may use {19} to take at random up to all treachery cards of any one player of your choice, as long has your maximum hand size is not exceeded. Then, for each card you took you must give him one of your cards in return.")) +
                @"<h5>Alliance</h5>
                 <p>Your traitors may be used against your allies opponents.</p>
                 <h5>Strategy</h5>
@@ -1408,34 +1417,41 @@ public class Skin : IDescriber
     {
         return SheetHeader(
                    "10 tokens distributed as you like on {9}, {10}, and {11}; and 10 tokens in on-planet reserves",
-                   3, 3, "You are native to this planet and know its ways") +
+                   g.Applicable(Rule.SE_StartingResources) ? 4 : 3, 3, "You are native to this planet and know its ways") +
                Advantage("Shipment",
                    "instead of shipping like other factions, you may bring any number of forces from your reserves onto any territory within two territories of and including {12} (subject to storm and occupancy rules).") +
                Advantage("Movement", "you may move two territories instead of one.") +
                Advantage(Concept.Monster,
-                   "if {15} appears in a territory where you have forces, they are not devoured but, immediately upon conclusion of the following nexus phase, may move from that territory to any one territory (subject to storm and occupancy rules).") +
+                   g.Applicable(Rule.SE_FremenWorms)
+                       ? "your forces are protected from {15}. You may move surviving forces in the affected territories to one territory (subject to storm and occupancy rules)."
+                       : "if {15} appears in a territory where you have forces, they are not devoured but, immediately upon conclusion of the following nexus phase, may move from that territory to any one territory (subject to storm and occupancy rules).") +
                Advantage("Special victory condition",
-                   "if no player has won by the end of the last turn and if you (or no one) occupies {9} and {22} and neither {1}, {0}, {2} nor {35} occupy {8}, you and your ally have prevented interference with your plans to alter the planet and win the game.") +
+                   g.Applicable(Rule.SE_Victory)
+                       ? "if no player has won by the end of the last turn, you and your ally win if no opponent occupies {9} or {22}, and none of {1}, {0}, {2}, or {28} occupies {8} unless they are your ally."
+                       : "if no player has won by the end of the last turn and if you (or no one) occupies {9} and {22} and neither {1}, {0}, {2} nor {35} occupy {8}, you and your ally have prevented interference with your plans to alter the planet and win the game.") +
                Advantage("Special victory condition",
                    "if no player has been able to win the game by the end of play, you prevented control over the planet and you and your ally automatically win the game.",
-                   !g.IsPlaying(Faction.Orange) && !g.Applicable(Rule.DisableOrangeSpecialVictory)) +
+                   !g.Applicable(Rule.SE_Victory) && !g.IsPlaying(Faction.Orange) && !g.Applicable(Rule.DisableOrangeSpecialVictory)) +
                AdvancedHeader(g, Rule.YellowDeterminesStorm, Rule.YellowSendingMonster, Rule.YellowStormLosses,
                    Rule.YellowSpecialForces, Rule.AdvancedCombat, Rule.AdvancedKarama) +
-               Advantage(g, Rule.YellowDeterminesStorm, "Storm rule",
-                   "you can see the number of sectors the next storm will move.") +
-               Advantage(g, Rule.YellowSendingMonster, "Sandworms",
-                   "during a {16} blow, each time {15} appears after the first time, you choose in which unprotected territory it appears.") +
+               Advantage("Storm rule", "you can see the number of sectors the next storm will move.",
+                   g.Applicable(Rule.SE_StormDeck) || g.Applicable(Rule.YellowDeterminesStorm)) +
+               (g.Applicable(Rule.SE_DualSpiceBlow)
+                   ? Advantage(g, Rule.SE_FremenWorms, "Sandworms", "the first {15} hits the territories of the previous paired {16} blow. After the Nexus, you choose where to place subsequent {15}.")
+                   : Advantage(g, Rule.YellowSendingMonster, "Sandworms", "during a {16} blow, each time {15} appears after the first time, you choose in which unprotected territory it appears.")) +
                Advantage(g, Rule.YellowStormLosses, MainPhase.Storm,
                    "If caught in a storm, only half your forces are killed. You may rally forces into a storm at half loss.") +
                Advantage(g, Rule.YellowSpecialForces, FactionSpecialForce.Yellow,
                    "Your 3 {23} are worth two normal forces in battle and in taking losses. They are treated as one token in revival. Only one {23} can be revived per turn.") +
-               Advantage(g, Rule.AdvancedCombat, MainPhase.Battle,
-                   "Your forces do not require {16} to count at full strength.") +
-               Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
-                   "during {16} blow, you may use {19} to cause {15} to appear in any unprotected territory that you wish.") +
-               @"<h5>Alliance</h5>
-                <p>You may protect your allies from being devoured by {15} and may let them revive 3 forces for free.</p>
-                <h5>Strategy</h5>
+               (g.Applicable(Rule.SE_SpiceBonus)
+                   ? Advantage(MainPhase.Battle, "You automatically receive the maximum {16} strength bonus for your force dial at no cost.")
+                   : Advantage(g, Rule.AdvancedCombat, MainPhase.Battle, "Your forces do not require {16} to count at full strength.")) +
+               (g.SecondEdition && g.Applicable(Rule.SE_FremenWorms)
+                   ? Advantage(g, Rule.SE_Karama, "Bless the Maker", "once per game at the end of {16} blow after round one, use {19} to summon {15} at the previous {16} blow territories or place it after the Nexus.")
+                   : Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma, "during {16} blow, you may use {19} to cause {15} to appear in any unprotected territory that you wish.")) +
+               "<h5>Alliance</h5><p>You may protect your allies from being devoured by {15} and may let them revive 3 forces for free." +
+               (g.Applicable(Rule.SE_FremenWorms) ? " You may also let your ally ride {15} with surviving forces in the affected territories." : "") +
+               @"</p><h5>Strategy</h5>
                 <p>Your major handicap is poverty. You won't be available to buy cards early game. You must be patient and move your forces into any vacant strongholds, avoiding battles until you are prepared. In battles you can afford to dial high and sacrifice your troops since they have a high revival rate and you can bring them back into play at no cost. You have better mobility than those without a city, and good fighting leaders. Bide your time and wait for an accessible {16} blow that no one else wants in order to build up your resources.</p>
                 </div>";
     }
@@ -1449,18 +1465,25 @@ public class Skin : IDescriber
                AdvancedHeader(g, Rule.RedSpecialForces) +
                Advantage(g, Rule.RedSpecialForces, FactionSpecialForce.Red,
                    "your 5 {24} have a special fighting capability. They are worth two normal tokens in battle and in taking losses against all opponents except {3}. They are treated as one token in revival. Only one {24} can be revived per turn.") +
-               Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
-                   "you may use {19} to revive up to three tokens or one leader for free.") +
-               @"<h5>Alliance</h5>
-                <p>Unlike other factions, you may give {16} to your allies which is received immediately. Their payment for any treachery card even with your own {16} comes right back to you. In addition, you may pay (directly to the bank) for the revival of up to 3 extra of their forces (for a possible total of 6).</p>
-                <h5>Strategy</h5>
+               (g.SecondEdition
+                   ? Advantage(g, Rule.SE_Karama, "War Machine", "once per game during revival, use {19} to revive up to four forces and one leader for free.")
+                   : Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma, "you may use {19} to revive up to three tokens or one leader for free.")) +
+               "<h5>Alliance</h5>" +
+               (g.Applicable(Rule.SE_EmperorAlliance)
+                   ? "<p>You may give {16} to your allies at the end of a phase, but you cannot pay for extra revivals for them. Their payment for any treachery card comes right back to you." +
+                     (g.Applicable(Rule.SE_SpiceBonus) ? " Your allies pay half price for {16} strength bonuses in battle." : "") + "</p>"
+                   : "<p>Unlike other factions, you may give {16} to your allies which is received immediately. Their payment for any treachery card even with your own {16} comes right back to you. In addition, you may pay (directly to the bank) for the revival of up to 3 extra of their forces (for a possible total of 6).</p>") +
+               @"<h5>Strategy</h5>
                 <p>Your major handicap is that you must ship in all of your tokens at the start of the game and often this requires a battle before you are prepared. Even though you do not need to forage for {16} on the surface of the planet often, you still are quite subject to attack since you are likely to concentrate on the cities for the mobility they give you. On the plus side you will never need {16} badly, since the bidding will keep you supplied.</p>
                 </div>";
     }
 
     private string GetOrangeTemplate(Game g)
     {
-        return SheetHeader("5 tokens in {8} and 15 tokens in reserve (off-planet)", 5, 1,
+        return SheetHeader(g.Applicable(Rule.SE_GuildSetupShipment)
+                       ? "20 tokens in reserve (off-planet). Make a paid shipment from reserves during setup"
+                       : "5 tokens in {8} and 15 tokens in reserve (off-planet)",
+                   g.Applicable(Rule.SE_StartingResources) ? 8 : 5, 1,
                    "You control all shipments onto the planet") +
                Advantage("Payment for shipment",
                    "Payments by other players for shipments onto the planet from off-planet reserves go to you.") +
@@ -1469,13 +1492,16 @@ public class Skin : IDescriber
                Advantage("Half Price",
                    "You pay only half the fee when shipping. The cost for shipping to your reserves is one {16} for every two tokens shipped.") +
                Advantage("Special victory condition",
-                   "If no player has been able to win the game by the end of play, you prevented control over the planet and you and your ally automatically win the game.",
-                   !g.Applicable(Rule.DisableOrangeSpecialVictory)) +
+                   g.Applicable(Rule.SE_Victory)
+                       ? "if no player has won by the end of the last turn and {3} do not win by their special condition, you win if you control at least as many strongholds as any opponent. If allied, compare your alliance's total with each opposing side, and share the win with your ally."
+                       : "If no player has been able to win the game by the end of play, you prevented control over the planet and you and your ally automatically win the game.",
+                   g.Applicable(Rule.SE_Victory) || !g.Applicable(Rule.DisableOrangeSpecialVictory)) +
                AdvancedHeader(g, Rule.OrangeDetermineShipment) +
                Advantage(g, Rule.OrangeDetermineShipment, "Ship when you wish",
                    "During Shipment & Move, you decide when you take your turn. You do not have to reveal when you intend to take your turn until the moment you wish to take it.") +
-               Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma,
-                   "You may use {19} to stop one off-planet shipment of any one player. You may do this directly before or after the shipment occurs.") +
+               (g.SecondEdition
+                   ? Advantage(g, Rule.SE_Karama, "Fold Space", "once per game during shipment and movement, use {19} to prevent an opponent other than {3} from shipping onto the planet.")
+                   : Advantage(g, Rule.AdvancedKarama, TreacheryCardType.Karma, "You may use {19} to stop one off-planet shipment of any one player. You may do this directly before or after the shipment occurs.")) +
                @"<h5>Alliance</h5>
                 <p>Allies may also perform site-to-site shipments and, like you, pay half the fee.</p>
                 <h5>Strategy</h5>
@@ -1485,17 +1511,20 @@ public class Skin : IDescriber
 
     private string GetBlueTemplate(Game g)
     {
+        var secondEditionAdvisors = g.Applicable(Rule.SE_BlueAdvisors);
         var movementFlipDescription = g.Version < 177
             ? "When you move forces into an occupied territory where you have no forces, you may choose to become advisors or fighters."
             : "When you move advisors into an occupied territory where you have no forces, you may choose to keep them as advisors or flip them to fighters. Fighters moving into such a territory must remain fighters.";
 
-        return SheetHeader("1 token in {26} and 19 tokens in reserve (off-planet)", 5, 1,
+        return SheetHeader(secondEditionAdvisors ? "Place 1 token on the planet; keep 19 in reserve (off-planet)" : "1 token in {26} and 19 tokens in reserve (off-planet)", 5, 1,
                    "You are adept in the ways of mind control") +
                Advantage("Prediction",
                    "At start of game you secretly predict which faction will win in which turn (you can't predict the special victory condition of {4} or {3} at the end of play). If that factions wins (alone or as an ally, even your own) when you have predicted, you alone win instead. You can also win normally.") +
                Advantage("Shipment", "Whenever any other player ships, you may ship for free one force to {26}.") +
                Advantage("Voice",
-                   "You may Voice your opponent in battle to play or not to play a projectile/poison weapon or defense, a worthless card or a <i>specific</i> special card. If he can't comply with your command, he may do as he wishes.") +
+                   g.Applicable(Rule.SE_VoiceByCategory)
+                       ? "You may Voice your opponent in battle to play or not to play a weapon or defense category. You cannot name individual cards or call for a worthless card. If your opponent cannot comply, they may play as they wish."
+                       : "You may Voice your opponent in battle to play or not to play a projectile/poison weapon or defense, a worthless card or a <i>specific</i> special card. If he can't comply with your command, he may do as he wishes.") +
                AdvancedHeader(g, Rule.BlueFirstForceInAnyTerritory, Rule.BlueAutoCharity, Rule.BlueAdvisors,
                    Rule.BlueWorthlessAsKarma) +
                Advantage(g, Rule.BlueAutoCharity, MainPhase.Charity,
@@ -1503,20 +1532,26 @@ public class Skin : IDescriber
                Advantage(g, Rule.BlueAdvisors, "Advisors",
                    "You can peacefully coexist as <i>spiritual advisors</i> with opponent forces in the same territory. Advisors cannot collect {16}, cannot be involved in combat, don't prevent opponent control of a stronghold and don't yield three territory movement bonus. They are still susceptible to storms, {15} and {18}/{17} explosions. You can never have both advisors and fighters in the same territory.") +
                Advantage(g, Rule.BlueAdvisors, "At Start",
-                   "Instead of starting with 1 force in {26} you may start with an advisor in a territory of choice.") +
+                   secondEditionAdvisors
+                       ? "Your starting force is an advisor in an occupied territory and a fighter in an empty one."
+                       : "Instead of starting with 1 force in {26} you may start with an advisor in a territory of choice.") +
                Advantage(g, Rule.BlueAdvisors, "Advisor Shipment",
-                   "You can ship advisors to a territory where you have advisors and whenever any other player ships, instead of shipping a force to {26}, you may ship an advisor to the same territory.") +
+                   secondEditionAdvisors
+                       ? "Paid shipments cannot join your advisors. Instead of accompanying a shipment to {26}, you may accompany it to its destination. In an occupied destination you arrive as an advisor; if you already have fighters there, you must flip them before accompanying there."
+                       : "You can ship advisors to a territory where you have advisors and whenever any other player ships, instead of shipping a force to {26}, you may ship an advisor to the same territory.") +
                Advantage(g, Rule.BlueAdvisors, "End peaceful coexistence",
                    "You may announce before the {21} phase all territories in which you no longer wish to peacefully coexist. Advisors there are flipped to fighters.") +
                Advantage(g, Rule.BlueAdvisors, "Flipping",
-                   movementFlipDescription +
+                   secondEditionAdvisors
+                       ? "Advisors must remain advisors when moving, even into an empty territory, and cannot move where you have fighters. Fighters may become advisors when moving into an occupied territory where you have no forces."
+                       : movementFlipDescription +
                    " If you move forces into a territory where you already have advisors or fighters, the moving forces become the same type. Advisors moving into an unoccupied territory become fighters." +
                    " When a non-allied faction ships or moves forces into a territory on the planet other than {26} where you have fighters, you may keep them as fighters or flip them to advisors.") +
                Advantage("Not with ally",
                    "Allied forces may not willingly end up in a territory where you have advisors (and vice versa).",
                    g.Applicable(Rule.BlueAdvisors) && !g.Applicable(Rule.AdvisorsDontConflictWithAlly)) +
                Advantage(g, Rule.BlueWorthlessAsKarma, TreacheryCardType.Karma,
-                   "You may use a worthless card as a {19} card.") +
+                   g.Applicable(Rule.SE_Solaris) ? "You may use a worthless card as a {19} or Solaris card." : "You may use a worthless card as a {19} card.") +
                @"<h5>Alliance Power</h5>
                 <p>You may Voice your ally's opponent.</p>
                 <h5>Strategy</h5>

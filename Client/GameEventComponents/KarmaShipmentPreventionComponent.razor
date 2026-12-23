@@ -10,7 +10,7 @@
 
 <GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
 
-    <Header>@Client.CurrentSkin.Describe(TreacheryCardType.Karma): prevent shipment</Header>
+    <Header>@(Game.SecondEdition ? "Fold Space" : Client.CurrentSkin.Format("{0}: prevent shipment", TreacheryCardType.Karma))</Header>
     <Body>
         @if (Game.SecondEdition)
         {

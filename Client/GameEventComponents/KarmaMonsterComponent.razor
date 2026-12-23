@@ -10,14 +10,24 @@
 
 <GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()">
 
-    <Header>@Client.CurrentSkin.Describe(TreacheryCardType.Karma): summon @Client.CurrentSkin.Describe(Concept.Monster)</Header>
+    <Header>@(Game.Applicable(Rule.SE_FremenWorms) ? "Bless the Maker" : Client.CurrentSkin.Format("{0}: summon {1}", TreacheryCardType.Karma, Concept.Monster))</Header>
     <Body>
 
-        <div class="ev-note">Make it appear in a territory of your choice.</div>
-
-        <SelectComponent ButtonHint="ClickHintButton.Lmb" @bind-Value="Target" Values="KarmaMonster.ValidTargets(Game).OrderBy(t => Name(t))">
-            <Label>Territory</Label>
-        </SelectComponent>
+        @if (Game.Applicable(Rule.SE_FremenWorms))
+        {
+            <SelectFromImageComponent Game="Game" @bind-Value="powerCard" Values="Karma.ValidPowerCards(Game, Player)" Required="false" ImageWidth="60" />
+            @if (Game.LatestSpiceCardA?.BlowLocations.Any() == true)
+            {
+                <CheckboxComponent @bind-Value="useLastSpiceTerritories">Summon at the previous spice blow instead of choosing a territory after the Nexus</CheckboxComponent>
+            }
+        }
+        else
+        {
+            <div class="ev-note">Make it appear in a territory of your choice.</div>
+            <SelectComponent ButtonHint="ClickHintButton.Lmb" @bind-Value="Target" Values="KarmaMonster.ValidTargets(Game).OrderBy(t => Name(t))">
+                <Label>Territory</Label>
+            </SelectComponent>
+        }
 
         <ButtonRowComponent Confirm="Confirm" ConfirmError="@Validation" />
 
@@ -30,8 +40,15 @@
     protected override Faction IsFactionSpecific => Faction.Yellow;
 
     internal Territory? Target;
+    private TreacheryCard? powerCard;
+    private bool useLastSpiceTerritories;
 
-    protected override KarmaMonster ConfirmedResult => new(Game, Faction) { Territory = Target };
+    protected override KarmaMonster ConfirmedResult => new(Game, Faction)
+    {
+        Territory = Target,
+        PowerCardId = powerCard == null ? -1 : TreacheryCardManager.Lookup.GetId(powerCard),
+        UseLastSpiceTerritories = useLastSpiceTerritories && Game.LatestSpiceCardA?.BlowLocations.Any() == true
+    };
 
     public override void Dispose()
     {

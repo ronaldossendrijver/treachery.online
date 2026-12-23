@@ -606,6 +606,11 @@ public partial class Game
 
             if (!KarmaPrevented(faction) && player.HasKarma(this)) result.Add(typeof(Karma));
 
+            var canUseFactionKarama = !KarmaPrevented(faction) && !player.SpecialKarmaPowerUsed &&
+                (SecondEdition
+                    ? Applicable(Rule.SE_Karama) && Karma.ValidPowerCards(this, player).Any()
+                    : Applicable(Rule.AdvancedKarama) && player.HasKarma(this));
+
             if (Players.Count > 1 &&
                 faction == Faction.Black &&
                 !KarmaPrevented(faction) &&
@@ -615,12 +620,8 @@ public partial class Game
                 Applicable(Rule.AdvancedKarama))
                 result.Add(typeof(KarmaHandSwapInitiated));
 
-            if (faction == Faction.Orange &&
-                !KarmaPrevented(faction) &&
-                !player.SpecialKarmaPowerUsed &&
-                player.HasKarma(this) &&
-                CurrentMainPhase == MainPhase.ShipmentAndMove &&
-                Applicable(Rule.AdvancedKarama))
+            if (faction == Faction.Orange && canUseFactionKarama &&
+                CurrentMainPhase == MainPhase.ShipmentAndMove)
                 result.Add(typeof(KarmaShipmentPrevention));
 
             if (faction == Faction.Purple &&
@@ -647,12 +648,8 @@ public partial class Game
                 (Version <= 150 || !HasBidToPay(player)))
                 result.Add(typeof(KarmaWhiteBuy));
 
-            if (faction == Faction.Red &&
-                !KarmaPrevented(faction) &&
-                !player.SpecialKarmaPowerUsed &&
-                player.HasKarma(this) &&
-                CurrentMainPhase == MainPhase.Resurrection &&
-                Applicable(Rule.AdvancedKarama))
+            if (faction == Faction.Red && canUseFactionKarama &&
+                CurrentMainPhase == MainPhase.Resurrection)
                 result.Add(typeof(KarmaFreeRevival));
 
             if (faction == Faction.Grey &&
@@ -663,20 +660,13 @@ public partial class Game
                 Applicable(Rule.AdvancedKarama))
                 result.Add(typeof(KarmaHmsMovement));
 
-            if (faction == Faction.Yellow && CurrentMainPhase == MainPhase.Blow && CurrentTurn > 1 &&
-                !KarmaPrevented(faction) &&
-                !player.SpecialKarmaPowerUsed &&
-                player.HasKarma(this) &&
-                Applicable(Rule.AdvancedKarama))
+            if (faction == Faction.Yellow && canUseFactionKarama && CurrentMainPhase == MainPhase.Blow && CurrentTurn > 1 &&
+                (!Applicable(Rule.SE_FremenWorms) || CurrentPhase == Phase.BlowReport))
                 result.Add(typeof(KarmaMonster));
 
-            if (faction == Faction.Green && CurrentMainPhase == MainPhase.Battle &&
+            if (faction == Faction.Green && canUseFactionKarama && CurrentMainPhase == MainPhase.Battle &&
                 CurrentBattle != null &&
-                CurrentBattle.IsInvolved(player) &&
-                !KarmaPrevented(faction) &&
-                !player.SpecialKarmaPowerUsed &&
-                player.HasKarma(this) &&
-                Applicable(Rule.AdvancedKarama))
+                CurrentBattle.IsInvolved(player))
                 result.Add(typeof(KarmaPrescience));
 
             if (faction == Faction.Blue && (CurrentPhase > Phase.AllianceB || Applicable(Rule.SE_BlueAdvisors)) &&
