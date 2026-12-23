@@ -47,6 +47,6 @@ public class HarkonnenTraitorsRedrawn : PassableGameEvent
             Game.Stone(Milestone.Shuffled);
         }
         else Log(Initiator, " keep their initial traitors");
-        Game.EnterSelectTraitors();
+        Game.FinishHarkonnenTraitorSetup();
     }
 }
