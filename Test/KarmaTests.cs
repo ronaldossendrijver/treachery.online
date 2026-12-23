@@ -54,6 +54,53 @@ public class KarmaTests
         Assert.AreEqual(Phase.GreySwappingCard, game.CurrentPhase);
     }
 
+    [TestMethod]
+    public void GreyCanMoveHmsTwiceWithKaramaAfterNormalMovement()
+    {
+        var game = new Game();
+        game.Rules.Add(Rule.AdvancedKarama);
+        var grey = new Player(game, Faction.Grey) { Seat = 0 };
+        var red = new Player(game, Faction.Red) { Seat = 1 };
+        game.Players.AddRange([grey, red]);
+
+        var karama = TreacheryCardManager.Get(23)!;
+        grey.TreacheryCards.Add(karama);
+        game.Map.HiddenMobileStronghold.PointAt(game, game.Map.Arrakeen);
+        grey.AddForces(game.Map.HiddenMobileStronghold, 2, false);
+
+        SetProperty(game, nameof(Game.CurrentMainPhase), MainPhase.ShipmentAndMove);
+        SetProperty(game, nameof(Game.CurrentPhase), Phase.NonOrangeMove);
+        SetProperty(game, nameof(Game.ShipmentAndMoveSequence), new PlayerSequence(game, false, 1, grey, false));
+        SetProperty(game, nameof(Game.SectorInStorm), -1);
+        SetProperty(game, nameof(Game.KarmaHmsMovesLeft), 2);
+        SetProperty(game, nameof(Game.TreacheryDiscardPile), new Deck<TreacheryCard>(new LoggedRandom()));
+
+        var moveSource = game.Map.Carthag;
+        grey.AddForces(moveSource, 1, false);
+        var battalion = grey.ForcesInLocations[moveSource];
+        var moveTarget = PlacementEvent.ValidTargets(game, grey, moveSource, battalion).First();
+        var normalMove = new Move(game, Faction.Grey)
+        {
+            To = moveTarget,
+            ForceLocations = new Dictionary<Location, Battalion> { [moveSource] = battalion }
+        };
+        Assert.IsNull(normalMove.Execute(false, true));
+
+        Assert.AreNotEqual(Faction.Grey, game.ShipmentAndMoveSequence!.CurrentFaction);
+        Assert.Contains(typeof(KarmaHmsMovement), game.GetApplicableEvents(grey, false));
+
+        var firstHmsTarget = KarmaHmsMovement.ValidLocations(game).First();
+        Assert.IsNull(new KarmaHmsMovement(game, Faction.Grey) { Target = firstHmsTarget }.Execute(true, false));
+        Assert.IsFalse(grey.TreacheryCards.Contains(karama));
+        Assert.AreEqual(1, game.KarmaHmsMovesLeft);
+        Assert.Contains(typeof(KarmaHmsMovement), game.GetApplicableEvents(grey, false));
+
+        var secondHmsTarget = KarmaHmsMovement.ValidLocations(game).First();
+        Assert.IsNull(new KarmaHmsMovement(game, Faction.Grey) { Target = secondHmsTarget }.Execute(true, false));
+        Assert.AreEqual(0, game.KarmaHmsMovesLeft);
+        Assert.DoesNotContain(typeof(KarmaHmsMovement), game.GetApplicableEvents(grey, false));
+    }
+
     private static Game CreateGameInGreySwapPhase()
     {
         var game = new Game(Game.LatestVersion, new Participation());

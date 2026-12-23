@@ -653,9 +653,9 @@ public partial class Game
                 result.Add(typeof(KarmaFreeRevival));
 
             if (faction == Faction.Grey &&
-                ((!KarmaPrevented(faction) && !player.SpecialKarmaPowerUsed && player.HasKarma(this)) || KarmaHmsMovesLeft == 1) &&
+                ((!KarmaPrevented(faction) && !player.SpecialKarmaPowerUsed && player.HasKarma(this)) || KarmaHmsMovesLeft > 0) &&
                 CurrentMainPhase == MainPhase.ShipmentAndMove &&
-                player == ShipmentAndMoveSequence!.CurrentPlayer &&
+                (player == ShipmentAndMoveSequence!.CurrentPlayer || HasActedOrPassed.Contains(faction)) &&
                 player.AnyForcesIn(Map.HiddenMobileStronghold) > 0 &&
                 Applicable(Rule.AdvancedKarama))
                 result.Add(typeof(KarmaHmsMovement));
