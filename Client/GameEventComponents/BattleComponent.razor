@@ -59,6 +59,23 @@
         ResourcesFromAlly = 0;
     }
 
+    var fremenBattleEdge = Player.Is(Faction.Yellow) && !Game.Prevented(FactionAdvantage.YellowNotPayingForBattles);
+    var maximumBonus = 0;
+    if (Game.Applicable(Rule.SE_SpiceBonus))
+    {
+        maximumBonus = ConfirmedResult.MaximumSpiceBonus(Game);
+        if (fremenBattleEdge)
+        {
+            SpiceBonus = 0;
+            Solaris = null;
+        }
+        else if (SpiceBonus > maximumBonus)
+        {
+            SpiceBonus = maximumBonus;
+            if (SpiceBonus == 0) Solaris = null;
+        }
+    }
+
     var skin = Client.CurrentSkin;
     var plan = ConfirmedResult;
     var opponentPlan = Frame.IsAggressor ? Game.DefenderPlan : Game.AggressorPlan;
@@ -114,19 +131,15 @@
             }
             @if (Game.Applicable(Rule.SE_SpiceBonus))
             {
-                var maximumBonus = plan.MaximumSpiceBonus(Game);
-                if (SpiceBonus > maximumBonus) SpiceBonus = maximumBonus;
-                if (Player.Is(Faction.Yellow) && !Game.Prevented(FactionAdvantage.YellowNotPayingForBattles))
+                if (fremenBattleEdge)
                 {
-                    SpiceBonus = 0;
-                    Solaris = null;
                     <span>Battle Edge: +@maximumBonus spice strength, free.</span>
                 }
                 else
                 {
                     <SelectResourcesComponent @bind-Value="SpiceBonus" Min="0" Max="maximumBonus" Title="Spice strength bonus (force dial 2/4/8; pay 2/4/8 spice)" />
                     <SelectFromImageComponent Game="Game" @bind-Value="Solaris" Values="Karma.ValidSolarisCards(Game, Player)" Required="false" ImageWidth="60" />
-                    <span>Bonus payment: @plan.Cost(Game) spice to the bank. Emperor allies pay half.</span>
+                    <span title="Spice bonus payment to the bank. Emperor allies pay half.">Pay @plan.Cost(Game) spice to the bank@(Player.Ally == Faction.Red ? " (halved as Emperor ally)" : "")</span>
                 }
             }
             @if (maxPaidByAlly > 0)

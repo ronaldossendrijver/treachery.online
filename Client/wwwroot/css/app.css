@@ -2325,10 +2325,11 @@ select.ui-form-select option { background: #23211d; color: var(--ivory); }
 .bwl-face > .bw-picker .bw-picker-grid { justify-content: center; }
 @keyframes bw-picker-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.97); } }
 
-/* Forces and spice dialled sit on the wheel, just left of the dial indicator */
-.bwl-forces { position: absolute; z-index: 3; top: calc(var(--bwl-face) * 0.012); left: calc(var(--bwl-off) + var(--bwl-face) * 0.43); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 8px 10px; border: 1px solid #b8925a; border-radius: 14px; background: radial-gradient(120% 80% at 25% 12%, rgba(255, 251, 235, 0.7), transparent 55%), linear-gradient(165deg, #efe0bb 0%, #e2ca98 55%, #d4b57d 100%); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(239, 224, 187, 0.65), inset 0 0 0 4px rgba(184, 146, 90, 0.7), inset 0 0 18px rgba(126, 82, 34, 0.28); color: #3a2814; pointer-events: auto; transform: translateX(-100%); animation: bw-forces-in 0.22s ease-out; }
+/* Forces and spice dialled sit on the wheel, just left of the dial indicator. The left flap covers about 42px of the wheel, so small wheels move the panel right to keep 84px clear of the flap. */
+.bwl-forces { --bwl-forces-x: max(calc(var(--bwl-face) * 0.43), 126px); position: absolute; z-index: 3; top: calc(var(--bwl-face) * 0.012); left: calc(var(--bwl-off) + var(--bwl-forces-x)); box-sizing: border-box; max-width: calc(var(--bwl-forces-x) - 42px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 8px 10px; border: 1px solid #b8925a; border-radius: 14px; background: radial-gradient(120% 80% at 25% 12%, rgba(255, 251, 235, 0.7), transparent 55%), linear-gradient(165deg, #efe0bb 0%, #e2ca98 55%, #d4b57d 100%); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(239, 224, 187, 0.65), inset 0 0 0 4px rgba(184, 146, 90, 0.7), inset 0 0 18px rgba(126, 82, 34, 0.28); color: #3a2814; pointer-events: auto; transform: translateX(-100%); animation: bw-forces-in 0.22s ease-out; }
 .bwl-forces::after { position: absolute; top: clamp(10px, calc(var(--bwl-face) * 0.068 - 6px), calc(100% - 22px)); right: -7px; width: 12px; height: 12px; border-top: 1px solid #b8925a; border-right: 1px solid #b8925a; background: #e2ca98; content: ""; transform: rotate(45deg); }
-.bwl-forces > div { display: flex; align-items: center; }
+.bwl-forces > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+.bwl-forces > span { max-width: 100%; font-size: 0.78rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 @keyframes bw-forces-in { from { opacity: 0; transform: translateX(calc(-100% + 8px)); } }
 
 /* Parchment flaps slide out from behind the wheel whenever a decision is due */

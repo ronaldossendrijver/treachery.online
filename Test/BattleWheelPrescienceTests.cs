@@ -151,6 +151,32 @@ public sealed class BattleWheelPrescienceTests
         Assert.IsTrue(component.FindComponents<BattlePlan>().All(battlePlan => battlePlan.Instance.ShowEntirePlan));
     }
 
+    [TestMethod]
+    public void LoweringForcesBelowBonusThresholdClearsDisplayedSpiceBonus()
+    {
+        var game = CreateBattle(Faction.Green, Faction.Red);
+        game.Rules.AddRange([Rule.SE_Core, Rule.SE_SpiceBonus]);
+        var green = game.GetPlayer(Faction.Green)!;
+        green.Resources = 10;
+        green.AssignLeaders(game);
+        green.AddForces(game.Map.Arrakeen, 2, false);
+
+        using var test = new ComponentTestContext(game, Faction.Green);
+        var frame = new BattleWheelFrame("battle-wheel-aggressor", Faction.Green, true, "Aggressor", "Arrakeen", true, false);
+        var component = test.RenderContext.Render<BattleComponent>(parameters => parameters.Add(c => c.Frame, frame));
+        component.Instance.Forces = 2;
+        component.Instance.SpiceBonus = 1;
+        component.Render();
+        Assert.AreEqual(1, component.FindComponent<BattlePlan>().Instance.Plan.SpiceBonus);
+
+        component.Instance.Forces = 1;
+        component.Render();
+
+        Assert.AreEqual(0, component.Instance.SpiceBonus);
+        Assert.AreEqual(0, component.FindComponent<BattlePlan>().Instance.Plan.SpiceBonus);
+        Assert.IsNull(component.FindComponent<BattlePlan>().Instance.Plan.Validate());
+    }
+
     private static GameEvent CreatePrescience(Game game, string source) => source switch
     {
         "regular" => new Prescience(game, Faction.Green) { Aspect = PrescienceAspect.Weapon },
