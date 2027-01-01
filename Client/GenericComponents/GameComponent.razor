@@ -28,6 +28,7 @@
     {
         Client.RefreshHandler -= Redraw;
         _redrawCycleStarted = false;
+        _timerCycleStarted = false;
     }
 
     protected async Task Request<T>(T e) where T : GameEvent => await Client.RequestGameEvent(e);

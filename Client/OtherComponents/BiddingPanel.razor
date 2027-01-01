@@ -9,6 +9,10 @@
 @inherits GameEventComponent<TBid>
 @typeparam TBid
 
+@{
+    if (Client.Game is null) return;
+}
+
 <div class="ui-card ui-mb-2 game-event-card bid-panel @(CanBid ? "is-urgent" : "")" style="animation:fadeIn 1s;">
 
     <div class="ui-card-header game-event-header bid-panel-header">
@@ -178,12 +182,17 @@
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
+        if (Client.Game is not { } game)
+        {
+            _canBid = false;
+            return;
+        }
 
         if (!_canBid && CanBid)
         {
-            if ((Game.CurrentBid != null && Client.AutoPass && Game.CurrentBid.TotalAmount + 1 > Client.BidAutoPassThreshold) ||
-                (Game.CurrentBid == null && Client.AutoPass && Client.BidAutoPassThreshold == 0))
-                {
+            if ((game.CurrentBid != null && Client.AutoPass && game.CurrentBid.TotalAmount + 1 > Client.BidAutoPassThreshold) ||
+                (game.CurrentBid == null && Client.AutoPass && Client.BidAutoPassThreshold == 0))
+            {
                 _ = Task.Delay(800 + Random.Shared.Next(1600)).ContinueWith(_ => AutoPass());
             }
         }
@@ -192,9 +201,9 @@
 
         if (!IsSilentAuction && Client.Player is { } player)
         {
-            var allyResources = player.Ally == Faction.None ? 0 : Game.GetPermittedUseOfAllyResources(Faction);
+            var allyResources = player.Ally == Faction.None ? 0 : game.GetPermittedUseOfAllyResources(Faction);
             var playerResources = player.Resources;
-            var bidToDo = Game.CurrentBid != null ? Game.CurrentBid.TotalAmount + 1 : 1;
+            var bidToDo = game.CurrentBid != null ? game.CurrentBid.TotalAmount + 1 : 1;
             AllyContributionAmount = Math.Min(bidToDo, allyResources);
             Amount = Math.Min(bidToDo - AllyContributionAmount, playerResources);
         }
@@ -209,7 +218,7 @@
 
     protected override async Task CycleAsync()
     {
-        if (Client.Status!.TimedEvent != null && Client.Timer > 0 && DateTimeOffset.Now.Subtract(Client.Status.TimedEvent.Time).TotalSeconds > Client.Timer)
+        if (Client.Game != null && Client.Status?.TimedEvent is { } timedEvent && Client.Timer > 0 && DateTimeOffset.Now.Subtract(timedEvent.Time).TotalSeconds > Client.Timer)
         {
             await Pass();
         }
@@ -217,7 +226,7 @@
 
     private async Task AutoPass()
     {
-        if (CanBid && Client.AutoPass)
+        if (Client.Game != null && CanBid && Client.AutoPass)
         {
             await Pass();
         }
@@ -225,7 +234,7 @@
 
     private void ResetAutopassThreshold()
     {
-        if (Game.CurrentMainPhase == MainPhase.Bidding && Game.RecentMilestones.Contains(Milestone.AuctionWon) && (!Client.KeepAutoPassSetting || Game.CurrentPhase == Phase.BiddingReport))
+        if (Client.Game is { CurrentMainPhase: MainPhase.Bidding } game && game.RecentMilestones.Contains(Milestone.AuctionWon) && (!Client.KeepAutoPassSetting || game.CurrentPhase == Phase.BiddingReport))
         {
             Client.AutoPass = false;
         }

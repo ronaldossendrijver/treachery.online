@@ -10,6 +10,10 @@
 @using Treachery.Client.GameEventComponents
 @inherits GameComponent;
 
+@{
+    if (Client.Game is null) return;
+}
+
 @if (Client.CurrentPhase is Phase.GameEnded)
 {
     <WinnerPanel/>

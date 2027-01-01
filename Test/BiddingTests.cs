@@ -6,6 +6,25 @@ namespace Treachery.Test;
 public sealed class BiddingTests
 {
     [TestMethod]
+    public async Task BiddingPanelStopsRenderingWhenTheGameIsCleared()
+    {
+        var game = new Game();
+        Set(game, nameof(Game.CurrentMainPhase), MainPhase.Bidding);
+        Set(game, nameof(Game.CurrentPhase), Phase.Bidding);
+        Set(game, nameof(Game.CurrentAuctionType), AuctionType.Normal);
+        Set(game, nameof(Game.CardsOnAuction), new Deck<TreacheryCard>([TreacheryCardManager.Items.First()], new LoggedRandom()));
+        using var test = new ComponentTestContext(game);
+
+        var panel = test.RenderContext.Render<NormalBiddingPanel>();
+        Assert.AreEqual("Auction", panel.Find(".bid-panel-eyebrow").TextContent);
+
+        test.Client.Game.Returns((Game?)null);
+        await panel.InvokeAsync(() => test.Client.RefreshHandler += Raise.Event<Action>());
+
+        Assert.AreEqual(0, panel.FindAll(".bid-panel").Count);
+    }
+
+    [TestMethod]
     public void EndsBiddingAndReturnsAuctionCardsWhenNoFactionCanBid()
     {
         var game = new Game();
