@@ -8,6 +8,9 @@
  */
 
 using System.IO;
+using System.IO.Compression;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Treachery.Shared;
 
@@ -34,6 +37,25 @@ public class GameState
     {
         var state = new GameState { Version = g.Version, Events = g.History };
         return Utilities.Serialize(state);
+    }
+
+    public static async Task<byte[]> GetCompressedStateAsync(Game game, CancellationToken cancellationToken = default)
+    {
+        var state = new GameState { Version = game.Version, Events = game.History };
+        using var output = new MemoryStream();
+        await using (var gzip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true))
+        {
+            await Utilities.SerializeAsync(gzip, state, cancellationToken);
+        }
+
+        return output.ToArray();
+    }
+
+    public static async Task<GameState> LoadCompressedAsync(byte[] data)
+    {
+        using var input = new MemoryStream(data);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        return await Utilities.DeserializeAsync<GameState>(gzip) ?? throw new InvalidOperationException("Cannot load game state");
     }
 
     private static string FixGameStateString(string state)

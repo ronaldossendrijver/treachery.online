@@ -516,17 +516,10 @@ public partial class GameHub
         
         if (!game.Game.IsParticipant(user.Id))
             return Error<GameInitInfo>(ErrorType.UserNotInGame);
-       
+
         await AddToGroup(gameId, user.Id, Context.ConnectionId);
-        
-        await PersistGameIfNeeded(game);
-        
-        return Success(new GameInitInfo
-        {
-            GameId = gameId, 
-            GameState = GameState.GetStateAsString(game.Game),
-            Participation = game.Game.Participation
-        } );
+
+        return await GetGameStateForClient(game);
     }
     
     public async Task<Result<GameInitInfo>> RequestGameState(string userToken, string gameId)
@@ -537,10 +530,19 @@ public partial class GameHub
         if (!game.Game.IsParticipant(user.Id))
             return Error<GameInitInfo>(ErrorType.UserNotInGame);
 
-        return await Task.FromResult(Success(new GameInitInfo
+        return await GetGameStateForClient(game);
+    }
+
+    private Task<Result<GameInitInfo>> GetGameStateForClient(ManagedGame game)
+    {
+        var supportsCompression = Context.GetHttpContext()?.Request.Query[GameInitInfo.CompressedStateQueryParameter].ToString() == "1";
+        return game.ProcessEventAsync(async () => Success(new GameInitInfo
         {
-            GameId = gameId, 
-            GameState = GameState.GetStateAsString(game.Game), 
+            GameId = game.GameId,
+            GameState = supportsCompression ? string.Empty : GameState.GetStateAsString(game.Game),
+            CompressedGameState = supportsCompression
+                ? await GameState.GetCompressedStateAsync(game.Game, Context.ConnectionAborted)
+                : null,
             GameName = game.Name,
             Participation = game.Game.Participation
         }));

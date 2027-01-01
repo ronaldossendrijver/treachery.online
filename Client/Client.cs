@@ -119,7 +119,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         
         _connection = new HubConnectionBuilder()
             .AddJsonProtocol(jsonOptions => GameEventJsonTypeInfoResolver.Configure(jsonOptions.PayloadSerializerOptions))
-            .WithUrl(navigationManager.ToAbsoluteUri("/gameHub"))
+            .WithUrl(navigationManager.ToAbsoluteUri($"/gameHub?{GameInitInfo.CompressedStateQueryParameter}=1"))
             .WithAutomaticReconnect(new RetryPolicy())
             .Build();
         
@@ -996,7 +996,9 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
 
     private async Task<Message?> LoadGame(GameInitInfo initInfo)
     {
-        var currentState = GameState.Load(initInfo.GameState);
+        var currentState = initInfo.CompressedGameState is { } compressedState
+            ? await GameState.LoadCompressedAsync(compressedState)
+            : GameState.Load(initInfo.GameState);
         var resultMessage = Game.TryLoad(currentState, initInfo.Participation, false, false, out var result);
         if (resultMessage == null)
         {

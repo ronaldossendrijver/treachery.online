@@ -1,5 +1,7 @@
 ﻿using System.Threading;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Connections.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -357,6 +359,49 @@ public class GameHubInputValidationTests
         var saved = db.PersistedGames.Single();
         Assert.AreEqual(name, saved.GameName);
         Assert.AreEqual(passwordHash, saved.HashedPassword);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ReconnectAndResyncReturnStateInTheClientSupportedFormat(bool supportsCompression)
+    {
+        var account = await CreateAccount();
+        var created = await hub.RequestCreateGame("Reconnect game", account.Token, "", "", "");
+        Assert.IsNotNull(created.Contents);
+        var gameId = created.Contents.GameId;
+        if (supportsCompression)
+        {
+            var httpContext = new DefaultHttpContext();
+            httpContext.Request.QueryString = new QueryString($"?{GameInitInfo.CompressedStateQueryParameter}=1");
+            var feature = Substitute.For<IHttpContextFeature>();
+            feature.HttpContext.Returns(httpContext);
+            httpContext.Features.Set(feature);
+            hub.Context.Features.Returns(httpContext.Features);
+        }
+
+        var reconnect = await hub.RequestReconnectGame(account.Token, gameId);
+        var resync = await hub.RequestGameState(account.Token, gameId);
+
+        foreach (var result in new[] { reconnect, resync })
+        {
+            Assert.IsTrue(result.Success, result.Error.ToString());
+            Assert.IsNotNull(result.Contents);
+            Assert.AreEqual(gameId, result.Contents.GameId);
+            Assert.AreEqual("Reconnect game", result.Contents.GameName);
+            var payload = result.Contents.CompressedGameState;
+            if (supportsCompression)
+            {
+                Assert.IsNotNull(payload);
+                Assert.AreEqual(string.Empty, result.Contents.GameState);
+                Assert.AreEqual(created.Contents.GameState, Utilities.Serialize(await GameState.LoadCompressedAsync(payload)));
+            }
+            else
+            {
+                Assert.IsNull(payload);
+                Assert.AreEqual(created.Contents.GameState, result.Contents.GameState);
+            }
+        }
     }
 
     [TestMethod]

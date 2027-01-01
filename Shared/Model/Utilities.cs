@@ -1,5 +1,8 @@
 ﻿using System.Text.Json.Nodes;
 using System.Globalization;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
     
 namespace Treachery.Shared;
 
@@ -101,6 +104,12 @@ public static class Utilities
 
     public static string Serialize<T>(T value)
         => JsonSerializer.Serialize(value, Options);
+
+    internal static Task SerializeAsync<T>(Stream stream, T value, CancellationToken cancellationToken)
+        => JsonSerializer.SerializeAsync(stream, value, Options, cancellationToken);
+
+    internal static ValueTask<T?> DeserializeAsync<T>(Stream stream)
+        => JsonSerializer.DeserializeAsync<T>(stream, Options);
     
     public static string ScaleFont(string font, float scale)
     {
