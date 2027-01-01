@@ -1036,6 +1036,7 @@ public class Client : IGameService, IGameClient, IAsyncDisposable
         var player = Player;
         if (player is null && !IsObserver)
         {
+            Actions = [];
             // E.g. a game that is still awaiting players: there is no player yet, but the setup screen must be shown.
             Refresh(nameof(PerformPostEventTasks));
             return;

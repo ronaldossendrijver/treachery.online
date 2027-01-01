@@ -8,13 +8,20 @@
 *@
 @inherits GameEventComponent<AutomationConfigured>
 
+@{
+    if (Client.Game is not { } game || Client.Player is not { } player)
+    {
+        return;
+    }
+}
+
 <GameEventComponentLayout IsUrgent="@IsUrgent" BackgroundStyle="@BackgroundStyle" HeaderStyle="@HeaderStyle" BodyStyle="@BodyStyle" CollapsedType="GetType()" Collapsed="CollapseState.NotCollapsed">
 
     <Header>Manage Automation</Header>
 
     <Body>
-    
-        <SelectComponent @bind-Value="@NewRuleType" Values="@AutomationConfigured.GetAvailableRuleTypes(Game, Player)" Required/>
+        @{ var currentAutomation = game.AutomationRules.Where(x => x.Initiator == player.Faction); }
+        <SelectComponent @bind-Value="@NewRuleType" Values="@AutomationConfigured.GetAvailableRuleTypes(game, player)" Required/>
         <div class="ui-mt-1">
             @switch (NewRuleType)
             {
@@ -23,19 +30,19 @@
                     break;
                     
                 case AutomationRuleType.BiddingPassWhenHighestBidByFaction:
-                    <SelectFromImageComponent @bind-Value="@NewRuleBidFaction" Values="@AutomationConfigured.GetValidBiddingFactions(Game, Player)" Required ImageWidth="40" />
+                    <SelectFromImageComponent @bind-Value="@NewRuleBidFaction" Values="@AutomationConfigured.GetValidBiddingFactions(game, player)" Required ImageWidth="40" />
                     break;
             }
         </div>
         <CommandButton MarginClass="ui-mt-1" OnClick="@Confirm">Create rule</CommandButton>
         
-        @if (CurrentAutomation.Any())
+        @if (currentAutomation.Any())
         {
             <hr style="border-color:white" />
             <div class="ui-mt-2">Current automation:</div>
             <table class="ui-table ui-table-sm">
                 <tbody>
-                    @foreach (var rule in CurrentAutomation)
+                    @foreach (var rule in currentAutomation)
                     {
                         <tr class="ui-table-dark">
                             <td>
@@ -59,8 +66,6 @@
     protected override bool IsUrgent => false;
 
     protected override Faction IsFactionSpecific => Faction.None;
-
-    private IEnumerable<AutomationConfigured> CurrentAutomation => Game.AutomationRules.Where(x => x.Initiator == Faction);
 
     internal AutomationRuleType NewRuleType { get; set; }
     internal int NewRuleBidAmount { get; set; }

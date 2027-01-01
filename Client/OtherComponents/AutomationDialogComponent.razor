@@ -1,7 +1,7 @@
 @using Treachery.Client.GameEventComponents
 @inherits GameComponent
 
-@if (Client.Actions.Contains(typeof(AutomationConfigured)))
+@if (Client.Player is not null && Client.Actions.Contains(typeof(AutomationConfigured)))
 {
     <div class="ui-col ui-col-xs-auto ui-p-0">
         <button class="ui-btn ui-btn-link ui-p-1" type="button"
