@@ -29,10 +29,7 @@ public partial class BasicBot
             { moved.From, moved.Battalion }
         };
 
-        var asAdvisors = Faction == Faction.Blue && (Player.SpecialForcesIn(moved.To.Territory) > 0 ||
-            (Game.Applicable(Rule.SE_BlueAdvisors) && (moved.Battalion.AmountOfSpecialForces > 0 ||
-             Game.ContainsConflictingAlly(Player, moved.To))));
-        var result = new Move(Game, Faction) { Passed = false, To = moved.To, ForceLocations = forces, AsAdvisors = asAdvisors };
+        var result = new Move(Game, Faction) { Passed = false, To = moved.To, ForceLocations = forces, AsAdvisors = moved.AsAdvisors };
 
         var validationError = result.Validate();
         if (validationError != null)
@@ -59,10 +56,7 @@ public partial class BasicBot
             { moved.From, moved.Battalion }
         };
 
-        var asAdvisors = Faction == Faction.Blue && (Player.SpecialForcesIn(moved.To.Territory) > 0 ||
-            (Game.Applicable(Rule.SE_BlueAdvisors) && (moved.Battalion.AmountOfSpecialForces > 0 ||
-             Game.ContainsConflictingAlly(Player, moved.To))));
-        var result = new Caravan(Game, Faction) { Passed = false, To = moved.To, ForceLocations = forces, AsAdvisors = asAdvisors };
+        var result = new Caravan(Game, Faction) { Passed = false, To = moved.To, ForceLocations = forces, AsAdvisors = moved.AsAdvisors };
 
         DecidedShipmentAction = ShipmentDecision.None;
 
@@ -228,7 +222,23 @@ public partial class BasicBot
 
         if (Faction == Faction.White && Game.HasLowThreshold(Faction.White) && battalion.AmountOfSpecialForces != 0)
             return null;
-        return new MovedBattalion { To = to, From = from, Battalion = battalion };
+
+        var asAdvisors = Faction == Faction.Blue && (Player.SpecialForcesIn(to.Territory) > 0 ||
+            (Game.Applicable(Rule.SE_BlueAdvisors) && (battalion.AmountOfSpecialForces > 0 ||
+             Game.ContainsConflictingAlly(Player, to))));
+
+        // Caravan validation consists of exactly the placement rules that Move also applies.
+        var candidate = new Caravan(Game, Faction)
+        {
+            Passed = false,
+            To = to,
+            ForceLocations = new Dictionary<Location, Battalion> { { from, battalion } },
+            AsAdvisors = asAdvisors
+        };
+        if (!candidate.IsValid)
+            return null;
+
+        return new MovedBattalion { To = to, From = from, Battalion = battalion, AsAdvisors = asAdvisors };
     }
 
 
@@ -237,6 +247,7 @@ public partial class BasicBot
         public required Location From;
         public required Location To;
         public required Battalion Battalion;
+        public bool AsAdvisors;
     }
 
     protected virtual Battalion? DetermineBattalionThatWillDestroyShieldWall(out Location from, out Location? to)

@@ -27,6 +27,33 @@ public sealed class BasicBotMovementTests
         Assert.IsNull(bot.CreateMove(destination, source, battalion));
     }
 
+    [TestMethod]
+    public void SecondEditionBlueBotOnlyConstructsMovesThatKeepFightersAndAdvisorsApart()
+    {
+        var game = new Game();
+        game.Rules.AddRange(Game.RulesetDefinition[Ruleset.SecondEdition]);
+        var blue = new Player(game, Faction.Blue);
+        var green = new Player(game, Faction.Green);
+        game.Players.AddRange([blue, green]);
+
+        var source = game.Map.LocationLookup.Find(43)!;
+        var destination = game.Map.Arrakeen;
+        green.AddForces(destination, 10, false);
+        blue.AddForces(source, 2, false);
+        blue.AddSpecialForces(source, 2, false);
+        blue.AddSpecialForces(destination, 1, false);
+
+        var bot = new TestableBasicBot(game, blue);
+        var fighters = new Battalion(Faction.Blue, 2, 0, source);
+        var advisors = new Battalion(Faction.Blue, 0, 2, source);
+
+        Assert.IsNull(bot.CreateMove(destination, source, fighters));
+
+        var advisorMove = bot.CreateMove(destination, source, advisors);
+        Assert.IsNotNull(advisorMove);
+        Assert.IsTrue(advisorMove.AsAdvisors);
+    }
+
     private sealed class TestableBasicBot(Game game, Player player)
         : BasicBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
     {

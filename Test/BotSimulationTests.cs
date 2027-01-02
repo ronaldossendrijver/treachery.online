@@ -16,14 +16,14 @@ public class BotSimulationTests : GameSimulationTestBase
     [DoNotParallelize]
     public void TestBots()
     {
-        RunBotTests(Ruleset.AllExpansionsAdvancedGame, 4096, 10, 10);
+        RunBotTests(Ruleset.AllExpansionsAdvancedGame, 8192, 10, 10);
     }
 
     [TestMethod]
     [DoNotParallelize]
     public void TestSecondEditionBots()
     {
-        RunBotTests(Ruleset.SecondEdition, 1024, 10, 30);
+        RunBotTests(Ruleset.SecondEdition, 4096, 10, 30);
         RunBotTests(Ruleset.SecondEdition, 1024, 10, 30, classicSpiceDialing: true);
     }
 
@@ -32,11 +32,12 @@ public class BotSimulationTests : GameSimulationTestBase
     {
         var game = new Game();
         var bot = new ThrowingBot(game, new Player(game, Faction.Green));
-        var errorReported = false;
-        bot.ErrorReported += () => errorReported = true;
+        var errors = new List<string>();
+        bot.ErrorReported += errors.Add;
 
         Assert.IsNull(bot.DetermineEndPhaseAction([typeof(EndPhase)]));
-        Assert.IsTrue(errorReported);
+        Assert.HasCount(1, errors);
+        Assert.Contains("Test decision error.", errors[0]);
     }
 
     private sealed class ThrowingBot(Game game, Player player)

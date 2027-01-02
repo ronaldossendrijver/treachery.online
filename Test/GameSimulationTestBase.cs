@@ -405,7 +405,7 @@ public abstract class GameSimulationTestBase
     {
         BattleOutcome? previousBattleOutcome = null;
         IBid? previousWinningBid = null;
-        var botReportedError = false;
+        var botErrors = new List<string>();
         var savedBotError = false;
 
         var game = new Game();
@@ -436,7 +436,8 @@ public abstract class GameSimulationTestBase
                     : BotParameters.GetDefaultParameters(p.Faction);
 
                 var bot = new BasicBot(game, p, prs);
-                if (performTests) bot.ErrorReported += () => botReportedError = true;
+                var faction = p.Faction;
+                if (performTests) bot.ErrorReported += error => botErrors.Add($"{faction}: {error}");
                 bots.Add(p.Faction, bot);
             }
 
@@ -446,9 +447,9 @@ public abstract class GameSimulationTestBase
                 
                 var evt = DetermineBotEvent(game, bots);
 
-                if (botReportedError && !savedBotError)
+                if (botErrors.Count > 0 && !savedBotError)
                 {
-                    WriteBotSaveGame(game, "error");
+                    WriteBotSaveGame(game, "error", botErrors);
                     savedBotError = true;
                 }
 
@@ -480,12 +481,12 @@ public abstract class GameSimulationTestBase
                     GatherStatistics(statistics, game, ref previousBattleOutcome, ref previousWinningBid);
             }
         }
-        catch
+        catch (Exception failure)
         {
             timer.Stop();
             try
             {
-                WriteBotSaveGame(game, "failure");
+                WriteBotSaveGame(game, "failure", [failure.ToString()]);
             }
             catch (Exception saveError) when (saveError is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
             {
@@ -499,11 +500,13 @@ public abstract class GameSimulationTestBase
         return game;
     }
 
-    private static void WriteBotSaveGame(Game game, string kind)
+    private static void WriteBotSaveGame(Game game, string kind, IEnumerable<string> errors)
     {
         var directory = Directory.CreateDirectory(Path.Combine("TestResults", "BotSimulation"));
         var path = Path.Combine(directory.FullName, $"savegame-bot-{kind}-{game.Seed}-{Guid.NewGuid():N}.json");
         File.WriteAllText(path, GameState.GetStateAsString(game));
+        File.WriteAllLines(Path.ChangeExtension(path, ".txt"),
+            [$"Turn {game.CurrentTurn}, {game.CurrentPhase}, after {game.History.Count} events", .. errors]);
         Console.WriteLine("Bot simulation {0} savegame: {1}", kind, path);
     }
 

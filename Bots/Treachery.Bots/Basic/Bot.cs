@@ -20,7 +20,7 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
 
     public static bool CaptureGameStateOnInvalidDecision { get; set; } = true;
 
-    public event Action? ErrorReported;
+    public event Action<string>? ErrorReported;
 
     public int ExceptionCount { get; protected set; }
     
@@ -327,7 +327,14 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
     
     private void ReportError(string msg, params object?[] pars)
     {
-        ErrorReported?.Invoke();
+        if (ErrorReported != null)
+        {
+            var text = pars.Length == 0
+                ? msg
+                : Message.DefaultDescriber?.Format(msg, pars) ?? string.Format(msg, pars);
+            ErrorReported(text);
+        }
+
         LogError(msg, pars);
     }
 

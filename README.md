@@ -31,7 +31,8 @@ an event broadcast was missed.
 
 The `TestBots` simulations log the path to a JSON savegame under
 `TestResults\BotSimulation` in the test working directory when a bot first
-reports an error in a game or the simulation fails.
+reports an error in a game or the simulation fails. A `.txt` file with the same
+name lists the turn, phase and the reported errors or failure.
 
 ## Game database storage and deployment
 
