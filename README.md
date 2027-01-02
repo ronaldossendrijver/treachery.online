@@ -29,6 +29,10 @@ SignalR's hub context rather than a request-scoped hub. Clients compare their
 event count with the server on each heartbeat and reload authoritative state if
 an event broadcast was missed.
 
+The `TestBots` simulations log the path to a JSON savegame under
+`TestResults\BotSimulation` in the test working directory when a bot first
+reports an error in a game or the simulation fails.
+
 ## Game database storage and deployment
 
 Running and archived games store their state and participation JSON as UTF-8,

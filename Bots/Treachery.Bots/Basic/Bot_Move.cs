@@ -37,7 +37,7 @@ public partial class BasicBot
         var validationError = result.Validate();
         if (validationError != null)
         {
-            LogError("Invalid move candidate; passing instead: {0}", validationError);
+            ReportError("Invalid move candidate; passing instead: {0}", validationError);
             return new Move(Game, Faction) { Passed = true };
         }
 

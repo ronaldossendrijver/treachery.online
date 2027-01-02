@@ -20,6 +20,8 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
 
     public static bool CaptureGameStateOnInvalidDecision { get; set; } = true;
 
+    public event Action? ErrorReported;
+
     public int ExceptionCount { get; protected set; }
     
     protected virtual Game Game { get; set; } = game;
@@ -247,7 +249,7 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
             catch (Exception e)
             {
                 ExceptionCount++;
-                LogError("--error occured -->" + e);
+                ReportError("--error occured -->" + e);
             }
 
             if (action != null)
@@ -255,7 +257,7 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
                 var error = action.Validate();
                 if (error != null)
                 {
-                    LogError($"--invalid decision ({action.GetType()})--> {action.GetMessage()}: {error}");
+                    ReportError($"--invalid decision ({action.GetType()})--> {action.GetMessage()}: {error}");
                     _invalidDecisions.Enqueue(new InvalidBotDecision(
                         DateTime.UtcNow,
                         Faction,
@@ -323,6 +325,12 @@ public partial class BasicBot(Game game, Player player, BotParameters param) : I
         #pragma warning restore CS0162 // Unreachable code detected
     }
     
+    private void ReportError(string msg, params object?[] pars)
+    {
+        ErrorReported?.Invoke();
+        LogError(msg, pars);
+    }
+
     protected static void LogError(string msg, params object?[] pars)
     {
         if (LogErrorsToConsole)

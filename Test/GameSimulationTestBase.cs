@@ -8,6 +8,7 @@
  */
 
 using System.IO;
+using System.Text.Json;
 using System.Timers;
 
 [assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]
@@ -404,6 +405,8 @@ public abstract class GameSimulationTestBase
     {
         BattleOutcome? previousBattleOutcome = null;
         IBid? previousWinningBid = null;
+        var botReportedError = false;
+        var savedBotError = false;
 
         var game = new Game();
         var timer = new TimedTest(game, timeout);
@@ -432,26 +435,35 @@ public abstract class GameSimulationTestBase
                     ? parameters.GetValueOrDefault(p.Faction, BotParameters.GetDefaultParameters(p.Faction))
                     : BotParameters.GetDefaultParameters(p.Faction);
 
-                bots.Add(p.Faction, BotFactory.Create(BotType.Basic, game, p, prs));
+                var bot = new BasicBot(game, p, prs);
+                if (performTests) bot.ErrorReported += () => botReportedError = true;
+                bots.Add(p.Faction, bot);
             }
 
             while (game.CurrentPhase != Phase.GameEnded)
             {
                 var maxNumberOfEvents = game.CurrentTurn * game.Players.Count * 60;
                 
-                var evt = PerformBotEvent(game, bots, performTests);
+                var evt = DetermineBotEvent(game, bots);
+
+                if (botReportedError && !savedBotError)
+                {
+                    WriteBotSaveGame(game, "error");
+                    savedBotError = true;
+                }
 
                 if (evt == null)
                 {
-                    File.WriteAllText("novalidbotevent" + game.Seed + ".json", GameState.GetStateAsString(game));
                     var availableEvents = string.Join("; ", game.Players.Select(p =>
                         $"{p.Faction}: {string.Join(", ", game.GetApplicableEvents(p, true).Select(t => t.Name))}"));
                     Assert.IsNotNull(evt, $"bots couldn't come up with a valid event in {game.CurrentPhase}; {availableEvents}");
                 }
+
+                var executeResult = evt.Execute(performTests, true);
+                if (performTests) Assert.IsNull(executeResult, executeResult?.ToString() ?? "");
                 
                 evt.Time = DateTime.Now;
 
-                if (game.History.Count == maxNumberOfEvents) File.WriteAllText("stuck" + game.Seed + ".json", GameState.GetStateAsString(game));
                 Assert.AreNotEqual(maxNumberOfEvents, game.History.Count, "bots got stuck");
 
                 Assert.DoesNotContain(game, _failedGames, "timeout");
@@ -459,7 +471,6 @@ public abstract class GameSimulationTestBase
                 if (performTests)
                 {
                     var illegalCase = TestIllegalCases(game, evt);
-                    if (illegalCase != "") File.WriteAllText("illegalcase" + illegalCase + "_" + game.Seed + ".json", GameState.GetStateAsString(game));
                     Assert.AreEqual("", illegalCase);
 
                     SaveSpecialCases(game, evt);
@@ -472,11 +483,28 @@ public abstract class GameSimulationTestBase
         catch
         {
             timer.Stop();
+            try
+            {
+                WriteBotSaveGame(game, "failure");
+            }
+            catch (Exception saveError) when (saveError is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+            {
+                Console.WriteLine("Could not write the savegame for bot simulation {0}: {1}", game.Seed, saveError);
+            }
+
             throw;
         }
 
         timer.Stop();
         return game;
+    }
+
+    private static void WriteBotSaveGame(Game game, string kind)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine("TestResults", "BotSimulation"));
+        var path = Path.Combine(directory.FullName, $"savegame-bot-{kind}-{game.Seed}-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, GameState.GetStateAsString(game));
+        Console.WriteLine("Bot simulation {0} savegame: {1}", kind, path);
     }
 
     private static void PerformEstablishPlayers(Rule[] rules, int nrOfPlayers, int nrOfTurns, Game game, List<Faction> factions)
@@ -504,7 +532,7 @@ public abstract class GameSimulationTestBase
         _failedGames.Add(game);
     }
 
-    private static GameEvent? PerformBotEvent(Game game, Dictionary<Faction, IBot> botForPlayers, bool performTests)
+    private static GameEvent? DetermineBotEvent(Game game, Dictionary<Faction, IBot> botForPlayers)
     {
         var botEvents = new Dictionary<Player, List<Type>>();
         foreach (var bot in game.Players) 
@@ -515,11 +543,7 @@ public abstract class GameSimulationTestBase
             var bot = botForPlayers[player.Faction];
             var evt = bot.DetermineHighestPriorityInPhaseAction(botEvents[player]);
 
-            if (evt != null)
-            {
-                ExecuteBotEvent(game, performTests, evt);
-                return evt;
-            }
+            if (evt != null) return evt;
         }
 
         foreach (var player in game.Players)
@@ -527,11 +551,7 @@ public abstract class GameSimulationTestBase
             var bot = botForPlayers[player.Faction];
             var evt = bot.DetermineHighPriorityInPhaseAction(botEvents[player]);
 
-            if (evt != null)
-            {
-                ExecuteBotEvent(game, performTests, evt);
-                return evt;
-            }
+            if (evt != null) return evt;
         }
 
         foreach (var player in game.Players)
@@ -539,11 +559,7 @@ public abstract class GameSimulationTestBase
             var bot = botForPlayers[player.Faction];
             var evt = bot.DetermineMiddlePriorityInPhaseAction(botEvents[player]);
 
-            if (evt != null)
-            {
-                ExecuteBotEvent(game, performTests, evt);
-                return evt;
-            }
+            if (evt != null) return evt;
         }
 
         foreach (var player in game.Players)
@@ -551,11 +567,7 @@ public abstract class GameSimulationTestBase
             var bot = botForPlayers[player.Faction];
             var evt = bot.DetermineLowPriorityInPhaseAction(botEvents[player]);
 
-            if (evt != null)
-            {
-                ExecuteBotEvent(game, performTests, evt);
-                return evt;
-            }
+            if (evt != null) return evt;
         }
 
         foreach (var player in game.Players)
@@ -563,28 +575,10 @@ public abstract class GameSimulationTestBase
             var bot = botForPlayers[player.Faction];
             var evt = bot.DetermineEndPhaseAction(botEvents[player]);
 
-            if (evt != null)
-            {
-                ExecuteBotEvent(game, performTests, evt);
-                return evt;
-            }
+            if (evt != null) return evt;
         }
         
         return null;
-    }
-
-    private static void ExecuteBotEvent(Game game, bool performTests, GameEvent evt)
-    {
-        var executeResult = evt.Execute(performTests, true);
-
-        var msg = "";
-        if (performTests && executeResult != null)
-        {
-            File.WriteAllText("invalid" + game.Seed + ".json", GameState.GetStateAsString(game));
-            msg = executeResult.ToString();
-        }
-
-        if (performTests) Assert.IsNull(executeResult, msg);
     }
 
 #pragma warning disable CS0162 // Unreachable code detected

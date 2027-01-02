@@ -26,4 +26,22 @@ public class BotSimulationTests : GameSimulationTestBase
         RunBotTests(Ruleset.SecondEdition, 1024, 10, 30);
         RunBotTests(Ruleset.SecondEdition, 1024, 10, 30, classicSpiceDialing: true);
     }
+
+    [TestMethod]
+    public void BotReportsAnErrorEvenWhenItRecovers()
+    {
+        var game = new Game();
+        var bot = new ThrowingBot(game, new Player(game, Faction.Green));
+        var errorReported = false;
+        bot.ErrorReported += () => errorReported = true;
+
+        Assert.IsNull(bot.DetermineEndPhaseAction([typeof(EndPhase)]));
+        Assert.IsTrue(errorReported);
+    }
+
+    private sealed class ThrowingBot(Game game, Player player)
+        : BasicBot(game, player, BotParameters.GetDefaultParameters(player.Faction))
+    {
+        protected override EndPhase DetermineEndPhase() => throw new InvalidOperationException("Test decision error.");
+    }
 }
