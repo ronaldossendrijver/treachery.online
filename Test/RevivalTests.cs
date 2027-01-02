@@ -8,6 +8,7 @@
  */
 
 using System.Linq;
+using System.Reflection;
 using Bunit;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
@@ -197,5 +198,65 @@ public class RevivalTests
 
         Assert.IsNotNull(revival.Validate());
         Assert.AreEqual(1, player.SpecialForcesKilled);
+    }
+
+    [TestMethod]
+    [DataRow(Game.LatestVersion, TerrorType.Assassination, false)]
+    [DataRow(Game.LatestVersion, TerrorType.Extortion, true)]
+    [DataRow(198, TerrorType.Assassination, true)]
+    public void RevivalIntrusionOnlyResumesAnAvailableSkillChoice(int version, TerrorType terror, bool skillChoiceRemains)
+    {
+        var game = new Game(version, new Participation()) { CurrentMainPhase = MainPhase.Resurrection };
+        game.Rules.AddRange([Rule.Homeworlds, Rule.LeaderSkills]);
+        var random = new LoggedRandom(1031117981);
+        LeaderSkill[] skills = [LeaderSkill.Adept, LeaderSkill.Graduate, LeaderSkill.Sandmaster];
+        var skillDeck = new Deck<LeaderSkill>(skills, random);
+        typeof(Game).GetProperty(nameof(Game.CurrentPhase))!.SetValue(game, Phase.Resurrection);
+        typeof(Game).GetProperty(nameof(Game.SkillDeck))!.SetValue(game, skillDeck);
+        typeof(Game).GetProperty("Random", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(game, random);
+
+        var fremen = new Player(game, Faction.Yellow) { Resources = 10, SpecialForcesKilled = 1 };
+        game.Players.AddRange([fremen, new Player(game, Faction.Cyan)]);
+        var homeworld = game.Map.Homeworlds.Single(world => world.World == World.Yellow);
+        fremen.InitializeHomeworld(homeworld, homeworld.Threshold, 0);
+        var location = game.Map.Arrakeen;
+        fremen.AddForces(location, 1, false);
+        fremen.AssignLeaders(game);
+        foreach (var deadLeader in fremen.Leaders)
+            game.LeaderState[deadLeader].DeathCounter = 1;
+        var leader = fremen.Leaders.First();
+        game.TerrorOnPlanet.Add(terror, location.Territory);
+
+        var revival = new Revival(game, Faction.Yellow)
+        {
+            Hero = leader,
+            AssignSkill = true,
+            AmountOfSpecialForces = 1,
+            Location = location,
+            NumberOfSpecialForcesInLocation = 1
+        };
+        Assert.IsNull(revival.Execute(true, true));
+        Assert.AreEqual(Phase.TerrorTriggeredByRevival, game.CurrentPhase);
+
+        Assert.IsNull(new TerrorRevealed(game, Faction.Cyan) { Type = terror }.Execute(true, true));
+        Assert.AreEqual(terror != TerrorType.Assassination, game.IsAlive(leader));
+        Assert.AreEqual(skillChoiceRemains ? Phase.AssigningSkill : Phase.Resurrection, game.CurrentPhase);
+
+        if (skillChoiceRemains)
+        {
+            var skill = fremen.SkillsToChooseFrom.First();
+            Assert.IsNull(new SkillAssigned(game, Faction.Yellow) { Leader = leader, Skill = skill }.Execute(true, true));
+            Assert.AreEqual(skill, game.Skill(leader));
+        }
+        else
+        {
+            Assert.IsEmpty(fremen.SkillsToChooseFrom);
+            Assert.IsNull(fremen.MostRecentlyRevivedLeader);
+            CollectionAssert.AreEquivalent(skills, skillDeck.Items);
+            Assert.AreEqual(LeaderSkill.None, game.Skill(leader));
+            Assert.IsFalse(game.IsInFrontOfShield(leader));
+        }
+
+        Assert.AreEqual(Phase.Resurrection, game.CurrentPhase);
     }
 }

@@ -57,6 +57,24 @@ public partial class Game
         Enter(Phase.AssigningSkill);
     }
 
+    private void CancelSkillChoicesForUnavailableRevivedLeaders()
+    {
+        var returnedSkills = false;
+        foreach (var player in Players.Where(p => p.SkillsToChooseFrom.Count > 0))
+        {
+            var leader = player.MostRecentlyRevivedLeader;
+            if (leader != null && IsAlive(leader) && player.Leaders.Contains(leader)) continue;
+
+            SkillDeck!.PutOnTop(player.SkillsToChooseFrom);
+            player.SkillsToChooseFrom.Clear();
+            player.MostRecentlyRevivedLeader = null;
+            returnedSkills = true;
+        }
+
+        if (returnedSkills && !SkillAssigned.PlayersMustChooseLeaderSkills(this))
+            SkillDeck!.Shuffle();
+    }
+
     #endregion
 
     #region Information

@@ -430,12 +430,16 @@ public partial class Game
             case Phase.AmbassadorTriggeredByRevival:
             {
                 var nextPhase = PhaseBeforeRevivalCausedIntrusion;
-                if (PhaseBeforeRevivalCausedIntrusion is Phase.AssigningSkill && !SkillAssigned.PlayersMustChooseLeaderSkills(this))
+                if (nextPhase == Phase.AssigningSkill)
                 {
-                    nextPhase = PhaseBeforeSkillAssignment;
-                    if (nextPhase == CurrentPhase)
+                    if (Version >= 199)
+                        CancelSkillChoicesForUnavailableRevivedLeaders();
+
+                    if (!SkillAssigned.PlayersMustChooseLeaderSkills(this))
                     {
-                        nextPhase = Phase.Resurrection;
+                        nextPhase = PhaseBeforeSkillAssignment;
+                        if (nextPhase == CurrentPhase)
+                            nextPhase = Phase.Resurrection;
                     }
                 }
 
